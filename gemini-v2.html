@@ -1,0 +1,3286 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brability — Project Rate & Hiring Calculator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-obsidian: #0D0C10;
+      --bg-indigo-glow: #271E3E;
+      --accent-lavender: #9D84FF;
+      --accent-purple: #7C5CFF;
+      --accent-purple-deep: #4A32B3;
+      --lcd-bg-top: #F2F6FC;
+      --lcd-bg-bottom: #DCE3F0;
+      --lcd-ink: #14141A;
+      --custom-pointer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='28' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='20%25' y1='8%25' x2='45%25' y2='92%25'%3E%3Cstop offset='0%25' stop-color='%23D276F0'/%3E%3Cstop offset='52%25' stop-color='%23A64AE0'/%3E%3Cstop offset='100%25' stop-color='%237223C2'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath d='M 11.94 17.91 A 4.6 4.6 0 0 1 17.91 11.94 L 82.04 37.44 A 4.6 4.6 0 0 1 82.60 45.73 L 59 59 L 45.73 82.60 A 4.6 4.6 0 0 1 37.44 82.04 Z' fill='url(%23g)'/%3E%3C/svg%3E") 3 3, auto;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body, button, a, [role="button"], .cursor-pointer,
+    .lcd-menu-row, .power-toggle-box, .rotary-wheel-well, .rotary-wheel-well:active,
+    .hw-btn, .slider-track-groove, .slider-purple-thumb, .detent-row,
+    .edge-back-btn, .edge-toggle-btn, .results-tab-btn {
+      cursor: var(--custom-pointer) !important;
+    }
+
+    input {
+      user-select: text;
+      -webkit-user-select: text;
+      cursor: text !important;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-obsidian);
+      color: #FFFFFF;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    /* Ambient Studio Backdrop */
+    .studio-backdrop {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 44%, rgba(56, 42, 92, 0.55) 0%, rgba(23, 20, 32, 0.85) 45%, #0B0A0E 100%);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .studio-grid-glow {
+      position: fixed;
+      inset: 0;
+      background-image:
+        radial-gradient(rgba(167, 139, 250, 0.08) 1px, transparent 1px);
+      background-size: 28px 28px;
+      mask-image: radial-gradient(circle at 50% 46%, black 15%, transparent 72%);
+      -webkit-mask-image: radial-gradient(circle at 50% 46%, black 15%, transparent 72%);
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .font-editorial {
+      font-family: 'Instrument Serif', Georgia, serif;
+      letter-spacing: -0.025em;
+    }
+
+    .font-mono-hw {
+      font-family: 'IBM Plex Mono', monospace;
+    }
+
+    /* ================= 3D VIEWPORT & RIG ================= */
+    .stage-3d {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1450px;
+      perspective-origin: 50% 47%;
+      z-index: 10;
+      overflow: hidden;
+    }
+
+    .calculator-rig {
+      position: relative;
+      width: 396px;
+      height: 454px;
+      transform-style: preserve-3d;
+      transition: transform 1.35s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    /* Camera Poses for Each Step */
+    .calculator-rig.pose-hero {
+      transform: translate3d(26px, -26px, 0px) rotateX(18deg) rotateY(-24deg) rotateZ(-11deg) scale(0.96);
+    }
+
+    .calculator-rig.pose-front {
+      transform: translate3d(0px, -16px, 44px) rotateX(8deg) rotateY(-8deg) rotateZ(-1.5deg) scale(1.02);
+    }
+
+    .calculator-rig.pose-spin-reset {
+      transition: transform 0.72s cubic-bezier(0.34, 1.35, 0.64, 1);
+      transform: translate3d(0px, -16px, 34px) rotateX(12deg) rotateY(-192deg) rotateZ(-3deg) scale(0.95);
+    }
+
+    .calculator-rig.pose-step3 {
+      transform: translate3d(-132px, -10px, 46px) rotateX(6deg) rotateY(-15deg) rotateZ(0.8deg) scale(0.98);
+    }
+
+    .calculator-rig.pose-orbit-mid {
+      transition: transform 0.54s cubic-bezier(0.32, 0, 0.24, 1);
+      transform: translate3d(-58px, -16px, -110px) rotateX(-38deg) rotateY(-6deg) rotateZ(-44deg) scale(0.95);
+    }
+
+    .calculator-rig.pose-step4 {
+      transition: transform 0.9s cubic-bezier(0.18, 0.89, 0.32, 1.05);
+      transform: translate3d(0px, -24px, -310px) rotateX(-84deg) rotateY(4deg) rotateZ(-90deg) scale(1.04);
+    }
+
+    .calculator-rig.pose-bottom-dock {
+      transform: translate3d(0px, -252px, 52px) rotateX(66deg) rotateY(0deg) rotateZ(0deg) scale(1.04);
+    }
+
+    @media (max-width: 640px) {
+      .calculator-rig.pose-hero {
+        transform: translate3d(10px, -48px, -40px) rotateX(16deg) rotateY(-20deg) rotateZ(-9deg) scale(0.74);
+      }
+      .calculator-rig.pose-front {
+        transform: translate3d(0px, -44px, -20px) rotateX(7deg) rotateY(-6deg) rotateZ(-1deg) scale(0.78);
+      }
+      .calculator-rig.pose-step3 {
+        transform: translate3d(-74px, -38px, -30px) rotateX(6deg) rotateY(-14deg) rotateZ(0.5deg) scale(0.66);
+      }
+      .calculator-rig.pose-orbit-mid {
+        transform: translate3d(-32px, -30px, -160px) rotateX(-38deg) rotateY(-6deg) rotateZ(-44deg) scale(0.72);
+      }
+      .calculator-rig.pose-step4 {
+        transform: translate3d(0px, -24px, -360px) rotateX(-84deg) rotateY(4deg) rotateZ(-90deg) scale(0.82);
+      }
+      .calculator-rig.pose-bottom-dock {
+        transform: translate3d(0px, -230px, 0px) rotateX(64deg) rotateY(0deg) rotateZ(0deg) scale(0.78);
+      }
+    }
+
+    /* ================= MAIN HANDHELD CHASSIS (56PX EXTRUDED 3D BODY) ================= */
+    .main-chassis-front {
+      position: absolute;
+      inset: 0;
+      border-radius: 36px;
+      background:
+        radial-gradient(circle at 22% 8%, rgba(255, 255, 255, 0.24) 0%, transparent 44%),
+        linear-gradient(155deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.02) 38%, rgba(0, 0, 0, 0.45) 100%),
+        linear-gradient(180deg, #4B475C 0%, #2B2838 52%, #1E1C26 100%);
+      border: 2px solid #86809E;
+      box-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.42),
+        inset 0 -5px 12px rgba(0, 0, 0, 0.78),
+        0 34px 70px rgba(0, 0, 0, 0.85);
+      transform: translateZ(28px);
+      transform-style: preserve-3d;
+      padding: 20px 22px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .main-chassis-back {
+      position: absolute;
+      inset: 0;
+      border-radius: 36px;
+      background: linear-gradient(180deg, #2C2938 0%, #17151F 100%);
+      border: 2px solid #58546B;
+      transform: rotateY(180deg) translateZ(28px);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      pointer-events: none;
+    }
+
+    .chassis-wall-left {
+      position: absolute;
+      top: 28px;
+      bottom: 28px;
+      left: 0;
+      width: 56px;
+      background: linear-gradient(90deg, #1D1B24 0%, #5F5A73 48%, #22202B 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.25);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.75);
+      transform: rotateY(-90deg) translateZ(28px);
+      pointer-events: none;
+    }
+
+    .chassis-wall-right {
+      position: absolute;
+      top: 28px;
+      bottom: 28px;
+      right: 0;
+      width: 56px;
+      background: linear-gradient(90deg, #211F29 0%, #68637D 50%, #1B1922 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.25);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.75);
+      transform: rotateY(90deg) translateZ(28px);
+      pointer-events: none;
+    }
+
+    .chassis-wall-top {
+      position: absolute;
+      left: 28px;
+      right: 28px;
+      top: 0;
+      height: 56px;
+      background: linear-gradient(180deg, #8B85A3 0%, #3E3B4D 100%);
+      border-left: 1px solid rgba(255, 255, 255, 0.3);
+      border-right: 1px solid rgba(255, 255, 255, 0.2);
+      transform: rotateX(90deg) translateZ(28px);
+      pointer-events: none;
+    }
+
+    /* Bottom Metallic LED Charging Edge (Visible during Dock Transition) */
+    .chassis-wall-bottom {
+      position: absolute;
+      left: 24px;
+      right: 24px;
+      bottom: 0;
+      height: 56px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #7C7794 0%, #322F3E 45%, #1A1822 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.36);
+      box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.35), 0 12px 28px rgba(0, 0, 0, 0.85);
+      transform: rotateX(-90deg) translateZ(28px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 18px;
+      pointer-events: none;
+    }
+
+    .bottom-speaker-grille {
+      width: 44px;
+      height: 14px;
+      border-radius: 999px;
+      background: #131218;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: space-evenly;
+      padding: 0 5px;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.95);
+    }
+    .bottom-speaker-grille span {
+      width: 3px;
+      height: 6px;
+      border-radius: 999px;
+      background: #3B374A;
+    }
+
+    .bottom-led-strip {
+      flex: 1;
+      height: 8px;
+      margin: 0 14px;
+      border-radius: 999px;
+      background: #15131C;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .bottom-led-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.16);
+      transition: background 0.22s ease, box-shadow 0.22s ease;
+    }
+    .bottom-led-dot.lit {
+      background: #FFFFFF;
+      box-shadow: 0 0 8px #FFFFFF, 0 0 14px #C4B5FF;
+    }
+
+    .bottom-led-beam {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, rgba(196, 181, 255, 0.7), #FFFFFF, rgba(196, 181, 255, 0.7));
+      opacity: 0;
+      box-shadow: 0 0 22px #D8CCFF;
+      transition: opacity 0.45s ease;
+    }
+    .bottom-led-strip.full-beam .bottom-led-beam {
+      opacity: 1;
+    }
+
+    /* Glowing Frosted-Lavender Left-Edge "brability" Light-Pipe Tab */
+    .contra-side-tab {
+      position: absolute;
+      left: -24px;
+      top: 160px;
+      width: 24px;
+      height: 116px;
+      border-radius: 12px 0 0 12px;
+      background: linear-gradient(180deg, #B9A6FF 0%, #896EFF 52%, #684CE6 100%);
+      border: 1.5px solid #EAE2FF;
+      border-right: none;
+      box-shadow:
+        -6px 0 24px rgba(137, 110, 255, 0.65),
+        inset 1px 1px 2px rgba(255, 255, 255, 0.85),
+        inset -2px 0 6px rgba(48, 28, 128, 0.6);
+      transform: translateZ(14px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .contra-side-tab span {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-weight: 700;
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+      color: #FFFFFF;
+      text-shadow: 0 0 8px rgba(255, 255, 255, 0.75);
+    }
+
+    /* Recessed Matte Faceplate & Micro-Engravings */
+    .main-faceplate-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      border-radius: 24px;
+      background:
+        radial-gradient(circle at 30% 12%, rgba(255, 255, 255, 0.08) 0%, transparent 50%),
+        linear-gradient(180deg, #3C394A 0%, #272531 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.65);
+      padding: 14px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transform-style: preserve-3d;
+    }
+
+    .chassis-engraving {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.09em;
+      color: rgba(255, 255, 255, 0.42);
+      text-shadow: 0 1px 0 rgba(0, 0, 0, 0.85);
+    }
+
+    /* Top Left Column: Glowing Brand Badge + ON/OFF Switch + Rotary Click-Wheel */
+    .left-control-column {
+      width: 96px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 2px;
+    }
+
+    .star-badge-pill {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, #2A2736 0%, #181620 100%);
+      border: 1px solid rgba(185, 166, 255, 0.45);
+      box-shadow:
+        inset 0 2px 5px rgba(0, 0, 0, 0.85),
+        0 0 16px rgba(145, 118, 255, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .power-toggle-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+    }
+
+    .power-switch-well {
+      width: 24px;
+      height: 36px;
+      border-radius: 999px;
+      background: #14131A;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 3px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.95);
+      transition: justify-content 0.2s ease;
+    }
+    .power-switch-well.is-off {
+      justify-content: flex-end;
+    }
+    .power-switch-knob {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #D5D0E6 0%, #7C7791 100%);
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.8), inset 0 1px 1px #FFFFFF;
+    }
+
+    /* ================= BACKLIT MONOCHROME LCD DISPLAY ================= */
+    .lcd-bezel-frame {
+      flex: 1;
+      height: 222px;
+      border-radius: 18px;
+      padding: 8px;
+      background: linear-gradient(150deg, #8B86A3 0%, #4E4A61 48%, #2E2B3B 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.42);
+      box-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.55),
+        0 8px 18px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      transform-style: preserve-3d;
+      transform: translateZ(6px);
+      pointer-events: auto;
+    }
+
+    .lcd-screen-glass {
+      flex: 1;
+      border-radius: 11px;
+      background: linear-gradient(180deg, var(--lcd-bg-top) 0%, var(--lcd-bg-bottom) 100%);
+      color: var(--lcd-ink);
+      border: 1.5px solid #1A1922;
+      box-shadow:
+        inset 0 4px 12px rgba(15, 20, 38, 0.28),
+        0 0 24px rgba(210, 224, 255, 0.35);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      transition: filter 0.35s ease, background 0.35s ease;
+    }
+
+    .lcd-screen-glass.screen-off {
+      background: linear-gradient(180deg, #272930 0%, #1B1D22 100%);
+      color: transparent;
+      box-shadow: inset 0 4px 14px rgba(0, 0, 0, 0.85);
+    }
+    .lcd-screen-glass.screen-off * {
+      opacity: 0 !important;
+    }
+
+    .lcd-screen-glass::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        repeating-linear-gradient(
+          0deg,
+          rgba(20, 24, 38, 0.03) 0px,
+          rgba(20, 24, 38, 0.03) 1px,
+          transparent 1px,
+          transparent 3px
+        ),
+        linear-gradient(135deg, rgba(255, 255, 255, 0.45) 0%, transparent 48%);
+      pointer-events: none;
+    }
+
+    .lcd-menu-row {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 7px;
+      border-radius: 3px;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: background 0.12s ease, color 0.12s ease;
+    }
+    .lcd-menu-row:hover {
+      background: rgba(20, 20, 26, 0.1);
+    }
+    .lcd-menu-row.active {
+      background: #14141A;
+      color: #F4F7FC;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+    }
+
+    .lcd-scrollbar-track {
+      width: 9px;
+      border-left: 1px solid rgba(20, 20, 26, 0.24);
+      background: rgba(20, 20, 26, 0.06);
+      position: relative;
+      flex-shrink: 0;
+    }
+    .lcd-scrollbar-thumb {
+      position: absolute;
+      left: 1px;
+      right: 1px;
+      height: 28%;
+      background: #14141A;
+      border-radius: 1px;
+      transition: top 0.18s ease;
+    }
+
+    /* ================= LOWER DECK: ROTARY CLICK-WHEEL & KEYCAPS ================= */
+    .lower-deck-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-top: 8px;
+      transform-style: preserve-3d;
+    }
+
+    .rotary-wheel-well {
+      position: relative;
+      width: 132px;
+      height: 132px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 50% 50%, #14131A 64%, #2B2838 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      box-shadow:
+        inset 0 6px 14px rgba(0, 0, 0, 0.95),
+        0 4px 12px rgba(0, 0, 0, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      touch-action: none;
+      pointer-events: auto;
+      transform: translateZ(12px);
+      transform-style: preserve-3d;
+    }
+    .rotary-wheel-well:active {
+      cursor: grabbing;
+    }
+    .rotary-wheel-well * {
+      pointer-events: none;
+    }
+    .rotary-wheel-well.is-spinning .rotary-glow-ring {
+      border-color: #C4B5FF;
+      box-shadow: 0 0 22px rgba(157, 132, 255, 0.85);
+    }
+
+    .rotary-disc {
+      position: relative;
+      width: 108px;
+      height: 108px;
+      border-radius: 50%;
+      background:
+        repeating-radial-gradient(
+          circle at 50% 50%,
+          rgba(255, 255, 255, 0.08) 0px,
+          rgba(255, 255, 255, 0.08) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        conic-gradient(from 35deg, #D8D4E6, #7C7791, #E8E5F2, #635E75, #D8D4E6);
+      border: 1.5px solid rgba(255, 255, 255, 0.65);
+      box-shadow:
+        0 6px 12px rgba(0, 0, 0, 0.78),
+        inset 0 2px 3px rgba(255, 255, 255, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .rotary-dimple {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #555066, #1E1C26);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.9);
+    }
+
+    .rotary-center-cap {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #3C394A 0%, #1E1C26 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.3);
+      box-shadow:
+        0 3px 6px rgba(0, 0, 0, 0.8),
+        inset 0 1px 2px rgba(255, 255, 255, 0.35);
+    }
+
+    /* Speaker Slots & True 3D Extruded RESET / ACCEPT Keycaps */
+    .right-keycap-cluster {
+      flex: 1;
+      height: 138px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding: 2px 2px 4px 0;
+      transform-style: preserve-3d;
+    }
+
+    .front-keycap-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 11px;
+      transform-style: preserve-3d;
+      transform: translateZ(2px);
+      pointer-events: auto;
+    }
+
+    .keycap-3d-shell {
+      position: relative;
+      transform-style: preserve-3d;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .keycap-white-shell {
+      width: 112px;
+      height: 36px;
+    }
+
+    .keycap-purple-shell {
+      width: 126px;
+      height: 42px;
+    }
+
+    .keycap-wall-base,
+    .keycap-wall-mid,
+    .keycap-wall-upper {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      pointer-events: none;
+    }
+
+    .keycap-white-shell .keycap-wall-base {
+      inset: -1.5px;
+      background: #1A1822;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      transform: translateZ(1px);
+    }
+    .keycap-white-shell .keycap-wall-mid {
+      background: linear-gradient(180deg, #9E99B3 0%, #68637A 100%);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      transform: translateZ(5px);
+    }
+    .keycap-white-shell .keycap-wall-upper {
+      background: linear-gradient(180deg, #CCC7DE 0%, #8C87A1 100%);
+      border: 1px solid rgba(255, 255, 255, 0.65);
+      transform: translateZ(9px);
+    }
+
+    .keycap-purple-shell .keycap-wall-base {
+      inset: -1.5px;
+      background: #1A1822;
+      border: 1px solid rgba(167, 139, 250, 0.3);
+      box-shadow: 0 0 18px rgba(124, 92, 255, 0.35);
+      transform: translateZ(1px);
+    }
+    .keycap-purple-shell .keycap-wall-mid {
+      background: linear-gradient(180deg, #5438C4 0%, #321E85 100%);
+      border: 1px solid rgba(196, 181, 255, 0.45);
+      transform: translateZ(5px);
+    }
+    .keycap-purple-shell .keycap-wall-upper {
+      background: linear-gradient(180deg, #7354F0 0%, #462CAD 100%);
+      border: 1px solid rgba(221, 212, 255, 0.65);
+      transform: translateZ(9px);
+    }
+
+    .keycap-top-face {
+      transform: translateZ(13px);
+      transition: transform 0.1s ease, box-shadow 0.12s ease, filter 0.15s ease;
+    }
+    .keycap-top-face:active {
+      transform: translateZ(9px);
+    }
+
+    .front-speaker-slots {
+      display: flex;
+      gap: 6px;
+      padding-right: 4px;
+    }
+    .front-speaker-slots span {
+      width: 4.5px;
+      height: 22px;
+      border-radius: 999px;
+      background: #14131A;
+      border: 0.5px solid rgba(255, 255, 255, 0.22);
+      box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.95);
+      transform: rotate(-32deg);
+    }
+
+    .hw-btn {
+      position: relative;
+      z-index: 5;
+      font-family: 'IBM Plex Mono', monospace;
+      font-weight: 700;
+      font-size: 12px;
+      letter-spacing: 0.08em;
+      border-radius: 999px;
+      cursor: pointer;
+      pointer-events: auto;
+      transition: box-shadow 0.12s ease, filter 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .hw-btn:hover {
+      filter: brightness(1.06);
+    }
+
+    .hw-btn-white {
+      width: 112px;
+      height: 36px;
+      background: linear-gradient(180deg, #FFFFFF 0%, #D9D5E6 100%);
+      color: #1B1924;
+      border: 1px solid #FFFFFF;
+      box-shadow:
+        0 5px 0 #7E7991,
+        0 8px 14px rgba(0, 0, 0, 0.65),
+        inset 0 1px 1px #FFFFFF;
+    }
+    .hw-btn-white:active {
+      box-shadow: 0 2px 0 #7E7991, 0 4px 8px rgba(0, 0, 0, 0.6), inset 0 2px 4px rgba(0, 0, 0, 0.2);
+    }
+
+    .hw-btn-purple {
+      width: 126px;
+      height: 42px;
+      background: linear-gradient(180deg, #A992FF 0%, #7C5CFF 55%, #5E3EE6 100%);
+      color: #FFFFFF;
+      border: 1px solid #DDD4FF;
+      box-shadow:
+        0 6px 0 #3C2599,
+        0 10px 20px rgba(124, 92, 255, 0.52),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.78);
+    }
+    .hw-btn-purple:active {
+      box-shadow: 0 2px 0 #3C2599, 0 5px 10px rgba(124, 92, 255, 0.45), inset 0 2px 5px rgba(20, 10, 60, 0.35);
+    }
+
+    /* ================= RIGHT-SIDE HINGED SENIORITY WING (STEP 03 - SLEEK 28PX 3D PROFILE) ================= */
+    .right-wing-pivot {
+      position: absolute;
+      top: 40px;
+      left: 388px;
+      width: 210px;
+      height: 374px;
+      transform-style: preserve-3d;
+      transform-origin: left center;
+      transform: translateZ(-40px) rotateY(88deg) scale(0.01);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition:
+        transform 1.35s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.55s ease,
+        visibility 0.55s ease;
+    }
+
+    .right-wing-pivot.unfolded {
+      transform: translateZ(14px) rotateY(10deg) scale(1);
+      opacity: 1;
+      visibility: visible;
+      pointer-events: none;
+    }
+
+    .right-wing-pivot.unfolded.step4-aligned {
+      transform: translateZ(14px) rotateY(0deg) scale(1);
+      opacity: 1;
+      visibility: visible;
+      pointer-events: none;
+    }
+
+    .wing-hinge-top,
+    .wing-hinge-bottom {
+      position: absolute;
+      left: -12px;
+      width: 20px;
+      height: 34px;
+      border-radius: 8px;
+      background: linear-gradient(90deg, #2B2838 0%, #9E98B5 48%, #3A374A 100%);
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.75);
+      transform: translateZ(2px);
+      pointer-events: none;
+    }
+    .wing-hinge-top {
+      top: 42px;
+    }
+    .wing-hinge-bottom {
+      bottom: 42px;
+    }
+
+    .seniority-wing-body {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      pointer-events: none;
+    }
+
+    .wing-chassis-front {
+      position: absolute;
+      inset: 0;
+      border-radius: 26px;
+      background:
+        radial-gradient(circle at 24% 10%, rgba(255, 255, 255, 0.22) 0%, transparent 45%),
+        linear-gradient(155deg, rgba(255, 255, 255, 0.14) 0%, rgba(0, 0, 0, 0.46) 100%),
+        linear-gradient(180deg, #4B475C 0%, #272533 100%);
+      border: 2px solid #827C99;
+      box-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.38),
+        inset 0 -4px 10px rgba(0, 0, 0, 0.75),
+        0 26px 54px rgba(0, 0, 0, 0.85);
+      transform: translateZ(14px);
+      transform-style: preserve-3d;
+      padding: 14px 14px 16px;
+      pointer-events: none;
+    }
+
+    .wing-chassis-back {
+      position: absolute;
+      inset: 0;
+      border-radius: 26px;
+      background: linear-gradient(180deg, #2B2838 0%, #17151F 100%);
+      border: 2px solid #565269;
+      transform: rotateY(180deg) translateZ(14px);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      pointer-events: none;
+    }
+
+    .wing-depth-left {
+      position: absolute;
+      top: 22px;
+      bottom: 22px;
+      left: 0;
+      width: 28px;
+      background: linear-gradient(90deg, #1E1C26 0%, #575269 50%, #22202B 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.22);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.7);
+      transform: rotateY(-90deg) translateZ(14px);
+      pointer-events: none;
+    }
+
+    .wing-depth-right {
+      position: absolute;
+      top: 22px;
+      bottom: 22px;
+      right: 0;
+      width: 28px;
+      background: linear-gradient(90deg, #1F1D27 0%, #645F78 48%, #1C1A24 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.25);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.7);
+      transform: rotateY(90deg) translateZ(14px);
+      pointer-events: none;
+    }
+
+    .wing-depth-top {
+      position: absolute;
+      left: 22px;
+      right: 22px;
+      top: 0;
+      height: 28px;
+      background: linear-gradient(180deg, #7D7894 0%, #3A3747 100%);
+      border-left: 1px solid rgba(255, 255, 255, 0.28);
+      border-right: 1px solid rgba(255, 255, 255, 0.2);
+      transform: rotateX(90deg) translateZ(14px);
+      pointer-events: none;
+    }
+
+    .wing-depth-bottom {
+      position: absolute;
+      left: 22px;
+      right: 22px;
+      bottom: 0;
+      height: 28px;
+      background: linear-gradient(180deg, #2B2836 0%, #191721 100%);
+      transform: rotateX(-90deg) translateZ(14px);
+      pointer-events: none;
+    }
+
+    .wing-faceplate-recess {
+      position: absolute;
+      inset: 8px;
+      border-radius: 20px;
+      clip-path: polygon(
+        18px 0%, calc(100% - 18px) 0%,
+        100% 18px, 100% calc(100% - 18px),
+        calc(100% - 18px) 100%, 18px 100%,
+        0% calc(100% - 18px), 0% 18px
+      );
+      background:
+        radial-gradient(circle at 25% 15%, rgba(255, 255, 255, 0.1) 0%, transparent 55%),
+        linear-gradient(180deg, #4B485C 0%, #343140 100%);
+      box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.55);
+      pointer-events: none;
+    }
+
+    .wing-top-speaker-row {
+      display: flex;
+      justify-content: center;
+      gap: 5px;
+      padding-top: 2px;
+    }
+    .wing-speaker-capsule {
+      width: 4px;
+      height: 18px;
+      border-radius: 999px;
+      background: #17151E;
+      border: 0.5px solid rgba(255, 255, 255, 0.2);
+      box-shadow: inset 0 1.5px 2.5px rgba(0, 0, 0, 0.95);
+      transform: rotate(-34deg);
+    }
+
+    .wing-front-layer {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transform-style: preserve-3d;
+      transform: translateZ(6px);
+      pointer-events: none;
+    }
+
+    .right-wing-pivot.is-active-wing .wing-front-layer {
+      pointer-events: auto;
+    }
+
+    .seniority-slider-area {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 4px 0;
+      padding-left: 8px;
+      flex: 1;
+      transform-style: preserve-3d;
+    }
+
+    .slider-track-groove {
+      width: 12px;
+      height: 184px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #131218, #272532);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: inset 0 3px 7px rgba(0, 0, 0, 0.95);
+      position: relative;
+      cursor: pointer;
+      transform-style: preserve-3d;
+    }
+
+    .slider-purple-thumb {
+      position: absolute;
+      left: 50%;
+      width: 24px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(180deg, #B49EFF 0%, #8364FF 52%, #5A3CD6 100%);
+      border: 1px solid #EAE3FF;
+      box-shadow:
+        0 5px 0 #39238F,
+        0 8px 0 #221359,
+        0 13px 18px rgba(0, 0, 0, 0.78),
+        0 0 16px rgba(124, 92, 255, 0.65),
+        inset 0 1.5px 1.5px rgba(255, 255, 255, 0.85);
+      transform: translate(-50%, -50%) translateZ(14px);
+      transition: top 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+      cursor: grab;
+      display: grid;
+      grid-template-columns: repeat(2, 3.5px);
+      grid-template-rows: repeat(3, 3.5px);
+      gap: 3px;
+      align-content: center;
+      justify-content: center;
+    }
+    .slider-purple-thumb span {
+      width: 3.5px;
+      height: 3.5px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.68);
+      box-shadow: 0 1px 1px rgba(38, 20, 108, 0.9);
+    }
+
+    .seniority-detents {
+      height: 184px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px 0;
+      flex: 1;
+    }
+
+    .detent-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: rgba(255, 255, 255, 0.52);
+      transition: color 0.18s ease;
+    }
+    .detent-row:hover {
+      color: rgba(255, 255, 255, 0.9);
+    }
+    .detent-row.active {
+      color: #FFFFFF;
+      text-shadow: 0 0 10px rgba(194, 179, 255, 0.85);
+    }
+    .detent-dot {
+      width: 6.5px;
+      height: 6.5px;
+      border-radius: 50%;
+      background: #6D5CA8;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35), 0 0 4px rgba(145, 118, 255, 0.45);
+      flex-shrink: 0;
+      transition: background 0.18s ease, box-shadow 0.18s ease;
+    }
+    .detent-row.active .detent-dot {
+      background: #C4B3FF;
+      box-shadow: 0 0 9px #D2C4FF;
+    }
+    .detent-line {
+      width: 18px;
+      height: 1.5px;
+      background: rgba(155, 130, 255, 0.35);
+      transition: background 0.18s ease, width 0.18s ease;
+    }
+    .detent-row.active .detent-line {
+      width: 22px;
+      background: #B19CFF;
+      box-shadow: 0 0 6px #B19CFF;
+    }
+
+    .wing-action-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 4px;
+      transform-style: preserve-3d;
+      transform: translateZ(12px);
+    }
+
+    .wing-confirm-3d {
+      box-shadow:
+        0 6px 0 #3C2696,
+        0 9px 0 #23145C,
+        0 14px 20px rgba(0, 0, 0, 0.72),
+        0 0 18px rgba(124, 92, 255, 0.45),
+        inset 0 1.5px 2px rgba(255, 255, 255, 0.75);
+    }
+    .wing-confirm-3d:active {
+      transform: translateY(4px);
+      box-shadow:
+        0 2px 0 #3C2696,
+        0 5px 10px rgba(0, 0, 0, 0.65),
+        inset 0 1px 1px rgba(255, 255, 255, 0.55);
+    }
+
+    /* ================= CLOSED 3D SIDE-DOCKED DEVICE POD (VISIBLE ON WING EDGE IN STEP 03) ================= */
+    .wing-attached-pod {
+      position: absolute;
+      top: 56px;
+      left: 204px;
+      width: 28px;
+      height: 262px;
+      transform-style: preserve-3d;
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity 0.35s ease;
+    }
+
+    .right-wing-pivot.step4-aligned .wing-attached-pod {
+      opacity: 0;
+    }
+
+    .pod-clamp-top,
+    .pod-clamp-bottom {
+      position: absolute;
+      left: -6px;
+      width: 14px;
+      height: 24px;
+      border-radius: 5px;
+      background: linear-gradient(180deg, #8F89A6 0%, #383547 50%, #1F1D29 100%);
+      border: 1px solid rgba(255, 255, 255, 0.38);
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.75);
+      transform: translateZ(15px);
+    }
+    .pod-clamp-top {
+      top: 24px;
+    }
+    .pod-clamp-bottom {
+      bottom: 24px;
+    }
+
+    .pod-face-front {
+      position: absolute;
+      inset: 0;
+      border-radius: 0 14px 14px 0;
+      background:
+        linear-gradient(90deg, #1E1C26 0%, #4A465C 32%, #68637D 72%, #3B384A 100%);
+      border: 1.5px solid #827C99;
+      border-left: 1px solid #181620;
+      box-shadow:
+        inset 0 2px 2px rgba(255, 255, 255, 0.36),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.75),
+        10px 16px 28px rgba(0, 0, 0, 0.8);
+      transform: translateZ(14px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 0;
+    }
+
+    .pod-face-back {
+      position: absolute;
+      inset: 0;
+      border-radius: 14px 0 0 14px;
+      background: linear-gradient(180deg, #272533 0%, #16141E 100%);
+      border: 1.5px solid #524E66;
+      transform: rotateY(180deg) translateZ(14px);
+    }
+
+    .pod-face-right {
+      position: absolute;
+      top: 10px;
+      bottom: 10px;
+      right: 0;
+      width: 28px;
+      background: linear-gradient(180deg, #6E6985 0%, #373447 48%, #1E1C26 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.35);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.8);
+      transform: rotateY(90deg) translateZ(14px);
+    }
+
+    .pod-face-top {
+      position: absolute;
+      left: 0;
+      right: 10px;
+      top: 0;
+      height: 28px;
+      background: linear-gradient(90deg, #565269 0%, #9690AD 100%);
+      border-top: 1px solid rgba(255, 255, 255, 0.42);
+      transform: rotateX(90deg) translateZ(14px);
+    }
+
+    .pod-face-bottom {
+      position: absolute;
+      left: 0;
+      right: 10px;
+      bottom: 0;
+      height: 28px;
+      background: linear-gradient(90deg, #1E1C26 0%, #353242 100%);
+      transform: rotateX(-90deg) translateZ(14px);
+    }
+
+    .pod-status-led {
+      width: 6px;
+      height: 22px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #C7B8FF 0%, #8364FF 100%);
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 0 10px rgba(157, 132, 255, 0.75);
+    }
+
+    .pod-grip-lines {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      width: 12px;
+    }
+    .pod-grip-lines span {
+      display: block;
+      height: 2.5px;
+      border-radius: 999px;
+      background: #181620;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.22);
+    }
+
+    /* ================= 3D VOLUMETRIC SIDE-PROFILE & LOCATION MODULE (STEP 04) ================= */
+    .side-profile-pivot {
+      position: absolute;
+      top: 50%;
+      left: 210px;
+      width: 580px;
+      height: 214px;
+      margin-top: -107px;
+      margin-left: -290px;
+      transform-style: preserve-3d;
+      transform-origin: center center;
+      transform: translate3d(12px, 0px, 0px) rotateY(90deg) rotateZ(90deg);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition:
+        opacity 0.42s ease 0.36s,
+        visibility 0.42s ease 0.36s;
+    }
+
+    .side-profile-pivot.is-active-edge {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .side-rail-wing {
+      width: 136px;
+      height: 134px;
+      background:
+        linear-gradient(180deg,
+          #9B96B3 0%,
+          #534F63 14%,
+          #282633 36%,
+          #1B1924 66%,
+          #444054 88%,
+          #7A758F 100%);
+      border-top: 1.5px solid rgba(255, 255, 255, 0.42);
+      border-bottom: 1.5px solid rgba(255, 255, 255, 0.24);
+      box-shadow:
+        inset 0 8px 14px rgba(255, 255, 255, 0.14),
+        inset 0 -8px 14px rgba(0, 0, 0, 0.75),
+        0 20px 38px rgba(0, 0, 0, 0.85);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 12px;
+      transform-style: preserve-3d;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      transition: transform 0.78s cubic-bezier(0.22, 1, 0.36, 1) 0.42s;
+      pointer-events: none;
+    }
+
+    .side-rail-left {
+      border-radius: 22px 0 0 22px;
+      border-left: 2px solid #847F99;
+      margin-right: -6px;
+      transform: translate3d(34px, 0px, -14px);
+    }
+
+    .side-rail-right {
+      border-radius: 0 22px 22px 0;
+      border-right: 2px solid #847F99;
+      margin-left: -6px;
+      transform: translate3d(-34px, 0px, -14px);
+    }
+
+    .side-profile-pivot.is-active-edge .side-rail-left,
+    .side-profile-pivot.is-active-edge .side-rail-right {
+      transform: translate3d(0px, 0px, -14px);
+    }
+
+    .side-hinge-barrel {
+      width: 36px;
+      height: 112px;
+      border-radius: 11px;
+      background: linear-gradient(180deg, #A39EBA 0%, #484457 24%, #23212C 54%, #68637D 84%, #2C2A38 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.4);
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.8), inset 0 1px 2px rgba(255, 255, 255, 0.5);
+      transform: translateZ(8px);
+    }
+
+    .side-ribbed-grip {
+      flex: 1;
+      height: 98px;
+      margin: 0 8px;
+      border-radius: 7px;
+      background: repeating-linear-gradient(
+        0deg,
+        #1B1922 0px,
+        #484457 4px,
+        #18161F 8px
+      );
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .edge-location-module {
+      position: relative;
+      z-index: 2;
+      width: 312px;
+      height: 214px;
+      border-radius: 22px;
+      background:
+        radial-gradient(circle at 24% 10%, rgba(255, 255, 255, 0.22) 0%, transparent 45%),
+        linear-gradient(155deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 42%, rgba(0, 0, 0, 0.48) 100%),
+        linear-gradient(180deg, #4B475C 0%, #262430 100%);
+      border: 2px solid #8A84A3;
+      box-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.42),
+        inset 0 -4px 10px rgba(0, 0, 0, 0.78),
+        0 6px 0 #322F40,
+        0 12px 0 #1E1C26,
+        0 26px 52px rgba(0, 0, 0, 0.92);
+      padding: 12px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transform-style: preserve-3d;
+      transform: translateZ(10px);
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      pointer-events: none;
+    }
+
+    .side-profile-pivot.is-active-edge .edge-location-module {
+      pointer-events: auto;
+    }
+
+    .edge-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 4px;
+      transform-style: preserve-3d;
+      transform: translateZ(16px);
+      position: relative;
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    .side-profile-pivot.is-active-edge .edge-header-row {
+      pointer-events: auto;
+    }
+
+    .edge-mini-lcd {
+      height: 88px;
+      border-radius: 13px;
+      padding: 5px;
+      background: linear-gradient(145deg, #9D98B2 0%, #58546B 48%, #343140 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      box-shadow:
+        0 5px 0 #1E1C26,
+        0 10px 18px rgba(0, 0, 0, 0.78),
+        inset 0 1px 2px rgba(255, 255, 255, 0.7);
+      transform-style: preserve-3d;
+      transform: translateZ(12px);
+      pointer-events: none;
+    }
+
+    .edge-mini-lcd-inner {
+      width: 100%;
+      height: 100%;
+      border-radius: 9px;
+      background: linear-gradient(180deg, #2B2D38 0%, #1D1F27 100%);
+      color: transparent;
+      font-family: 'IBM Plex Mono', monospace;
+      font-weight: 600;
+      font-size: 13.5px;
+      line-height: 1.35;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 8px 18px;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid #1C1B24;
+      box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.85);
+      transition:
+        background 0.48s ease 0.56s,
+        color 0.42s ease 0.64s,
+        box-shadow 0.48s ease 0.56s;
+    }
+
+    .side-profile-pivot.is-active-edge .edge-mini-lcd-inner {
+      background: linear-gradient(180deg, #F3F6FC 0%, #DCE3F0 100%);
+      color: #14141A;
+      box-shadow:
+        inset 0 3px 8px rgba(15, 20, 35, 0.26),
+        0 0 18px rgba(215, 228, 255, 0.42);
+    }
+
+    .edge-mini-lcd-inner::before {
+      content: '';
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 11px;
+      border-bottom: 1.5px dashed rgba(20, 20, 26, 0.42);
+      opacity: 0;
+      transition: opacity 0.42s ease 0.64s;
+      pointer-events: none;
+    }
+
+    .side-profile-pivot.is-active-edge .edge-mini-lcd-inner::before {
+      opacity: 1;
+    }
+
+    .edge-mini-lcd-inner::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.45) 0%, transparent 50%);
+      pointer-events: none;
+    }
+
+    .edge-back-btn {
+      position: relative;
+      z-index: 30;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #B5B0C9 0%, #5B576E 65%, #373445 100%);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      color: #1A1822;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow:
+        0 4px 0 #1B1922,
+        0 6px 10px rgba(0, 0, 0, 0.7),
+        inset 0 1px 1px rgba(255, 255, 255, 0.75);
+      transform: translateZ(8px);
+      transition: transform 0.1s ease, filter 0.15s ease;
+    }
+    .edge-back-btn:hover {
+      filter: brightness(1.08);
+    }
+    .edge-back-btn:active {
+      transform: translateZ(4px) translateY(2px);
+    }
+    .edge-back-btn svg {
+      pointer-events: none;
+    }
+
+    .edge-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.65fr;
+      gap: 9px;
+      align-items: center;
+      transform-style: preserve-3d;
+      transform: translateZ(12px);
+    }
+
+    .edge-toggle-btn {
+      height: 42px;
+      border-radius: 10px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-weight: 700;
+      font-size: 12.5px;
+      letter-spacing: 0.06em;
+      background: linear-gradient(180deg, #4B475C 0%, #282633 100%);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      color: rgba(255, 255, 255, 0.75);
+      box-shadow: 0 6px 0 #14131A, 0 9px 14px rgba(0, 0, 0, 0.68);
+      cursor: pointer;
+      position: relative;
+      transition: all 0.14s ease;
+    }
+    .edge-toggle-btn.selected {
+      background: linear-gradient(180deg, #67627D 0%, #3A374A 100%);
+      border-color: #D2C6FF;
+      color: #FFFFFF;
+      box-shadow: 0 6px 0 #1C1A24, 0 0 16px rgba(155, 130, 255, 0.55);
+    }
+    .edge-toggle-btn.selected::after {
+      content: '';
+      position: absolute;
+      top: 5px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 0 6px #FFFFFF, 0 0 10px #C4B5FF;
+    }
+    .edge-toggle-btn:active {
+      transform: translateY(3px);
+    }
+
+    .edge-confirm-3d {
+      transform: translateZ(4px);
+      box-shadow:
+        0 6px 0 #392491,
+        0 11px 20px rgba(124, 92, 255, 0.55),
+        inset 0 1px 2px rgba(255, 255, 255, 0.72);
+    }
+
+    /* ================= SLIDE-UP DOCKED RESULTS SCREEN UNIT ================= */
+    .results-dock-unit {
+      position: fixed;
+      left: 50%;
+      top: 51%;
+      width: 492px;
+      max-width: calc(100vw - 24px);
+      border-radius: 34px;
+      background:
+        radial-gradient(circle at 24% 8%, rgba(255, 255, 255, 0.24) 0%, transparent 45%),
+        linear-gradient(155deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.03) 40%, rgba(0, 0, 0, 0.52) 100%),
+        linear-gradient(180deg, #524D63 0%, #2B2838 56%, #1D1B26 100%);
+      border: 2px solid #8A84A3;
+      box-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.45),
+        inset 0 -5px 12px rgba(0, 0, 0, 0.8),
+        0 34px 80px rgba(0, 0, 0, 0.92);
+      padding: 16px 26px 22px;
+      transform: translate(-50%, 115vh);
+      opacity: 0;
+      visibility: hidden;
+      z-index: 25;
+      transition:
+        transform 1.15s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.5s ease,
+        visibility 0.5s ease;
+    }
+
+    .results-dock-unit.docked {
+      transform: translate(-50%, -46%);
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .results-lcd-bezel {
+      border-radius: 20px;
+      padding: 10px;
+      background: linear-gradient(150deg, #8F8AA8 0%, #4E4A61 50%, #2C2938 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.42);
+      box-shadow:
+        inset 0 2px 3px rgba(255, 255, 255, 0.52),
+        0 10px 24px rgba(0, 0, 0, 0.72);
+    }
+
+    .results-lcd-glass {
+      border-radius: 13px;
+      background: linear-gradient(180deg, #F3F6FC 0%, #DCE3F0 100%);
+      color: #14141A;
+      border: 1.5px solid #1C1B24;
+      box-shadow:
+        inset 0 4px 12px rgba(15, 20, 38, 0.25),
+        0 0 26px rgba(215, 228, 255, 0.35);
+      padding: 18px 20px 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .results-tab-strip {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px dashed rgba(20, 20, 26, 0.24);
+    }
+
+    .results-tab-btn {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 6px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+      background: rgba(20, 20, 26, 0.08);
+      color: rgba(20, 20, 26, 0.62);
+    }
+    .results-tab-btn.active {
+      background: #14141A;
+      color: #F4F7FC;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    /* ================= HUD OVERLAYS & SPREADSHEET VIEW ================= */
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      pointer-events: none;
+    }
+    .hud-interactive {
+      pointer-events: auto;
+    }
+
+    .spreadsheet-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 45;
+      background: rgba(11, 10, 14, 0.88);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 76px 20px 76px;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.32s ease, visibility 0.32s ease;
+    }
+    .spreadsheet-overlay.open {
+      opacity: 1;
+      visibility: visible;
+    }
+  </style>
+</head>
+<body>
+  <div class="studio-backdrop" aria-hidden="true"></div>
+  <div class="studio-grid-glow" aria-hidden="true"></div>
+
+  <!-- ================= TOP & BOTTOM EDITORIAL HUD ================= -->
+  <div class="hud-layer flex flex-col justify-between p-5 sm:p-7">
+    <!-- Top Header -->
+    <header class="flex items-center justify-between">
+      <button type="button" id="brand-reset-btn" class="hud-interactive bg-white text-[#121117] font-semibold text-xs sm:text-sm px-4 sm:px-5 py-2.5 rounded-full shadow-lg hover:bg-white/90 transition active:scale-95">
+        Project Calculator
+      </button>
+
+      <div class="hud-interactive flex items-center gap-3 sm:gap-4">
+        <button type="button" id="share-btn" class="text-xs sm:text-sm font-medium text-white/80 hover:text-white px-3 py-2 rounded-full transition">
+          Share
+        </button>
+        <button type="button" id="hire-cta-btn" class="bg-[#7C5CFF] hover:bg-[#8E72FF] text-white font-semibold text-xs sm:text-sm px-4 sm:px-5 py-2.5 rounded-full shadow-[0_0_24px_rgba(124,92,255,0.5)] transition active:scale-95">
+          Hire on Brability
+        </button>
+      </div>
+    </header>
+
+    <!-- Bottom Editorial Footer -->
+    <footer class="flex items-end justify-between gap-4">
+      <!-- Bottom-Left: Step Indicator & Instrument Serif Headline -->
+      <div class="hud-interactive max-w-xl">
+        <div id="hero-scroll-cue" class="flex items-center gap-2.5 mb-2.5 cursor-pointer group" title="Click or scroll to start">
+          <span class="w-6 h-3.5 rounded-full border border-purple-400/60 bg-purple-500/20 flex items-center px-0.5">
+            <span class="w-2 h-2 rounded-full bg-purple-300 group-hover:translate-x-2 transition-transform"></span>
+          </span>
+          <span id="scroll-cue-label" class="font-mono-hw text-[11px] font-semibold tracking-[0.14em] uppercase text-white/70 group-hover:text-white transition">
+            SCROLL TO DISCOVER
+          </span>
+        </div>
+
+        <div id="step-pill-badge" class="hidden items-center gap-2 mb-2">
+          <span id="step-pill-text" class="font-mono-hw text-[11px] font-semibold tracking-[0.14em] uppercase px-3 py-1 rounded-full bg-[#241E38] border border-purple-400/40 text-purple-200 shadow-[0_0_16px_rgba(124,92,255,0.3)]">
+            STEP 01 — 04
+          </span>
+        </div>
+
+        <h1 id="editorial-headline" class="font-editorial text-5xl sm:text-7xl md:text-[78px] leading-[0.94] text-white drop-shadow-[0_6px_24px_rgba(0,0,0,0.85)]">
+          Smarter hiring,<br/>calculated.
+        </h1>
+      </div>
+
+      <!-- Bottom-Right: Hero Copy + Calculator/Spreadsheet Switch + Audio Mute Button -->
+      <div class="hud-interactive flex flex-col items-end gap-4">
+        <div id="hero-right-copy" class="hidden md:flex flex-col items-end text-right max-w-xs">
+          <p class="text-xs leading-relaxed text-white/70 mb-3.5">
+            Take the guesswork out of project-based hiring, optimize your budget, and move faster than ever before.
+          </p>
+          <div class="flex items-center gap-2.5 font-mono-hw text-[11px] font-semibold tracking-[0.12em]">
+            <span id="mode-label-calc" class="text-white">CALCULATOR</span>
+            <button type="button" id="mode-switch-btn" aria-label="Toggle Calculator or Spreadsheet view" class="w-11 h-6 rounded-full bg-[#232030] border border-white/25 p-0.5 flex items-center transition">
+              <span id="mode-switch-knob" class="w-4 h-4 rounded-full bg-white shadow transition-transform"></span>
+            </button>
+            <span id="mode-label-sheet" class="text-white/45 cursor-pointer hover:text-white/80">SPREADSHEET</span>
+          </div>
+        </div>
+
+        <!-- Mobile Spreadsheet Button + Audio Toggle -->
+        <div class="flex items-center gap-2.5">
+          <button type="button" id="mobile-sheet-btn" class="md:hidden font-mono-hw text-[10px] font-semibold tracking-wider uppercase px-3 py-2 rounded-full bg-white/10 border border-white/20 text-white/85">
+            Spreadsheet
+          </button>
+          <button type="button" id="audio-toggle-btn" title="Toggle Ambient Music & Tactile Sound Effects" class="w-10 h-10 rounded-full bg-[#252233]/90 hover:bg-[#322E45] border border-white/20 flex items-center justify-center text-white/85 shadow-lg transition">
+            <svg id="audio-icon-on" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm4.54 3.46a5 5 0 010 7.07m2.83-9.9a9 9 0 010 12.73"/>
+            </svg>
+            <svg id="audio-icon-off" class="hidden" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zm11 4l-6 6m0-6l6 6"/>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ================= 3D HANDHELD PROJECT CALCULATOR STAGE ================= -->
+  <main class="stage-3d">
+    <div id="calculator-rig" class="calculator-rig pose-hero">
+      <!-- 3D Extruded Side & Back Enclosure Walls -->
+      <div class="chassis-wall-left" aria-hidden="true"></div>
+      <div class="chassis-wall-right" aria-hidden="true"></div>
+      <div class="chassis-wall-top" aria-hidden="true"></div>
+      <div class="main-chassis-back" aria-hidden="true"></div>
+
+      <!-- Bottom Metallic LED Charging Edge -->
+      <div class="chassis-wall-bottom" aria-hidden="true">
+        <div class="bottom-speaker-grille">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div id="bottom-led-strip" class="bottom-led-strip">
+          <span class="bottom-led-dot"></span>
+          <span class="bottom-led-dot"></span>
+          <span class="bottom-led-dot"></span>
+          <span class="bottom-led-dot"></span>
+          <span class="bottom-led-dot"></span>
+          <span class="bottom-led-dot"></span>
+          <span class="bottom-led-dot"></span>
+          <span class="bottom-led-dot"></span>
+          <span class="bottom-led-dot"></span>
+          <div class="bottom-led-beam"></div>
+        </div>
+        <div class="bottom-speaker-grille">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+      </div>
+
+      <!-- Glowing Frosted-Lavender Left-Edge "brability" Light-Pipe Tab -->
+      <div class="contra-side-tab" aria-hidden="true">
+        <span>brability</span>
+      </div>
+
+      <!-- Front Machined Titanium Bezel & Faceplate -->
+      <div class="main-chassis-front">
+        <div class="main-faceplate-inner">
+          <!-- Upper Deck: Left Controls + Backlit Monochrome LCD -->
+          <div class="flex gap-3">
+            <div class="left-control-column">
+              <!-- Glowing Letter "B" Emblem Badge -->
+              <div class="star-badge-pill">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+                  <path fill-rule="evenodd" clip-rule="evenodd" d="M5 3.5H13.2C16.4 3.5 18.6 5.2 18.6 7.9C18.6 9.8 17.5 11.1 15.8 11.7C17.9 12.2 19.3 13.8 19.3 16.1C19.3 19.1 16.9 20.8 13.4 20.8H5V3.5ZM8.8 10.4H12.7C14.1 10.4 14.9 9.7 14.9 8.5C14.9 7.3 14.1 6.6 12.7 6.6H8.8V10.4ZM8.8 17.7H13.1C14.6 17.7 15.5 16.9 15.5 15.6C15.5 14.3 14.6 13.6 13.1 13.6H8.8V17.7Z" fill="#B9A6FF"/>
+                </svg>
+              </div>
+
+              <!-- Working (ON) / (OFF) Power Switch -->
+              <div id="power-toggle-btn" class="power-toggle-box" title="Toggle LCD Backlight Power">
+                <span class="chassis-engraving text-[8px]">(ON)</span>
+                <div id="power-switch-well" class="power-switch-well">
+                  <div class="power-switch-knob"></div>
+                </div>
+                <span class="chassis-engraving text-[8px]">(OFF)</span>
+              </div>
+
+              <span class="chassis-engraving">[SELECT]</span>
+            </div>
+
+            <!-- LCD Bezel & Screen -->
+            <div class="lcd-bezel-frame">
+              <div class="flex items-center justify-between px-1.5 pb-1">
+                <span class="chassis-engraving text-[8px]">LCD // MONO</span>
+                <span class="chassis-engraving text-[8px]">❖ 001</span>
+              </div>
+
+              <div id="lcd-glass" class="lcd-screen-glass">
+                <!-- Hero Boot Screen -->
+                <div id="lcd-hero-view" class="flex-1 flex flex-col items-center justify-center p-4 text-center">
+                  <svg width="52" height="52" viewBox="0 0 24 24" fill="none" class="mb-3 drop-shadow-sm">
+                    <path fill-rule="evenodd" clip-rule="evenodd" d="M5 3.5H13.2C16.4 3.5 18.6 5.2 18.6 7.9C18.6 9.8 17.5 11.1 15.8 11.7C17.9 12.2 19.3 13.8 19.3 16.1C19.3 19.1 16.9 20.8 13.4 20.8H5V3.5ZM8.8 10.4H12.7C14.1 10.4 14.9 9.7 14.9 8.5C14.9 7.3 14.1 6.6 12.7 6.6H8.8V10.4ZM8.8 17.7H13.1C14.6 17.7 15.5 16.9 15.5 15.6C15.5 14.3 14.6 13.6 13.1 13.6H8.8V17.7Z" fill="#181820"/>
+                  </svg>
+                  <div class="font-mono-hw text-[11px] font-semibold px-3 py-1 rounded border border-[#181820]/30 bg-white/75 shadow-inner">
+                    Project Calculator
+                  </div>
+                </div>
+
+                <!-- Interactive Step 01 / 02 Menu View -->
+                <div id="lcd-menu-view" class="hidden flex-1 flex-col h-full">
+                  <div id="lcd-question-text" class="font-mono-hw text-[11px] font-semibold leading-snug px-2.5 pt-2 pb-1.5 border-b border-[#14141A]/20">
+                    What type of project do you need help with?
+                  </div>
+                  <div class="flex flex-1 min-h-0">
+                    <div id="lcd-options-list" class="flex-1 p-1.5 flex flex-col justify-between overflow-hidden"></div>
+                    <div class="lcd-scrollbar-track">
+                      <div id="lcd-scrollbar-thumb" class="lcd-scrollbar-thumb" style="top: 0%;"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Lower Deck: Rotary Click-Wheel & Speaker / Keycaps -->
+          <div class="lower-deck-row">
+            <div class="flex flex-col items-center gap-1" style="transform-style: preserve-3d;">
+              <div id="rotary-dial" class="rotary-wheel-well" title="Drag, scroll, or click wheel to browse options">
+                <div class="rotary-glow-ring"></div>
+                <div id="rotary-disc" class="rotary-disc">
+                  <div class="rotary-dimple"></div>
+                  <div class="rotary-center-cap"></div>
+                </div>
+              </div>
+              <span class="chassis-engraving">[DIAL]</span>
+            </div>
+
+            <div class="right-keycap-cluster">
+              <div class="flex flex-col items-end gap-1">
+                <div class="front-speaker-slots" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
+                <span class="chassis-engraving">[SPEAKER]</span>
+              </div>
+
+              <div class="front-keycap-stack">
+                <div class="keycap-3d-shell keycap-white-shell">
+                  <span class="keycap-wall-base" aria-hidden="true"></span>
+                  <span class="keycap-wall-mid" aria-hidden="true"></span>
+                  <span class="keycap-wall-upper" aria-hidden="true"></span>
+                  <button type="button" id="front-reset-btn" class="hw-btn hw-btn-white keycap-top-face">
+                    RESET
+                  </button>
+                </div>
+                <div class="keycap-3d-shell keycap-purple-shell">
+                  <span class="keycap-wall-base" aria-hidden="true"></span>
+                  <span class="keycap-wall-mid" aria-hidden="true"></span>
+                  <span class="keycap-wall-upper" aria-hidden="true"></span>
+                  <button type="button" id="front-accept-btn" class="hw-btn hw-btn-purple keycap-top-face">
+                    <span>ACCEPT</span>
+                    <span class="text-[10px]">▸</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= RIGHT-SIDE HINGED WING (STEP 03: SENIORITY) ================= -->
+      <div id="right-wing" class="right-wing-pivot">
+        <div class="wing-hinge-top"></div>
+        <div class="wing-hinge-bottom"></div>
+
+        <div class="seniority-wing-body">
+          <!-- Volumetric 28px-Deep 3D Enclosure Walls & Back Shell -->
+          <div class="wing-depth-left" aria-hidden="true"></div>
+          <div class="wing-depth-right" aria-hidden="true"></div>
+          <div class="wing-depth-top" aria-hidden="true"></div>
+          <div class="wing-depth-bottom" aria-hidden="true"></div>
+          <div class="wing-chassis-back" aria-hidden="true"></div>
+
+          <!-- Front Machined Titanium Bezel & Recessed Slate Faceplate -->
+          <div class="wing-chassis-front">
+            <div class="wing-faceplate-recess" aria-hidden="true"></div>
+
+            <div class="wing-front-layer">
+              <div>
+                <div class="wing-top-speaker-row" aria-hidden="true">
+                  <div class="wing-speaker-capsule"></div>
+                  <div class="wing-speaker-capsule"></div>
+                  <div class="wing-speaker-capsule"></div>
+                  <div class="wing-speaker-capsule"></div>
+                  <div class="wing-speaker-capsule"></div>
+                  <div class="wing-speaker-capsule"></div>
+                  <div class="wing-speaker-capsule"></div>
+                  <div class="wing-speaker-capsule"></div>
+                </div>
+                <div class="flex items-center justify-between px-2 mt-1">
+                  <span class="chassis-engraving">❖ 002</span>
+                  <span class="chassis-engraving">[SPEAKER]</span>
+                </div>
+                <div class="font-sans font-bold text-[15px] tracking-[0.12em] uppercase text-white/95 text-center mt-1">
+                  SENIORITY
+                </div>
+              </div>
+
+              <div class="seniority-slider-area">
+                <div id="seniority-track" class="slider-track-groove" title="Click or drag slider to choose seniority">
+                  <div id="seniority-thumb" class="slider-purple-thumb" style="top: 38%;">
+                    <span></span><span></span>
+                    <span></span><span></span>
+                    <span></span><span></span>
+                  </div>
+                </div>
+
+                <div id="seniority-detents" class="seniority-detents">
+                  <div class="detent-row" data-level="0" onclick="selectSeniority(0)">
+                    <span class="detent-dot"></span>
+                    <span class="detent-line"></span>
+                    <span>LEAD</span>
+                  </div>
+                  <div class="detent-row active" data-level="1" onclick="selectSeniority(1)">
+                    <span class="detent-dot"></span>
+                    <span class="detent-line"></span>
+                    <span>SENIOR</span>
+                  </div>
+                  <div class="detent-row" data-level="2" onclick="selectSeniority(2)">
+                    <span class="detent-dot"></span>
+                    <span class="detent-line"></span>
+                    <span>MID LEVEL</span>
+                  </div>
+                  <div class="detent-row" data-level="3" onclick="selectSeniority(3)">
+                    <span class="detent-dot"></span>
+                    <span class="detent-line"></span>
+                    <span>ENTRY LEVEL</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="wing-action-row">
+                <button type="button" id="wing-back-btn" class="edge-back-btn flex-shrink-0" title="Back to Primary Skill">
+                  <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m6-6l-6 6 6 6"/>
+                  </svg>
+                </button>
+                <button type="button" id="wing-confirm-btn" class="hw-btn hw-btn-purple wing-confirm-3d flex-1 py-2.5">
+                  CONFIRM
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Solid Closed 3D Side-Docked Hardware Pod (Visible Attached to Right Edge in Step 03) -->
+          <div class="wing-attached-pod" aria-hidden="true">
+            <div class="pod-clamp-top"></div>
+            <div class="pod-clamp-bottom"></div>
+            <div class="pod-face-back"></div>
+            <div class="pod-face-right"></div>
+            <div class="pod-face-top"></div>
+            <div class="pod-face-bottom"></div>
+            <div class="pod-face-front">
+              <div class="pod-grip-lines">
+                <span></span><span></span><span></span><span></span>
+              </div>
+              <div class="pod-status-led"></div>
+              <div class="pod-grip-lines">
+                <span></span><span></span><span></span><span></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Volumetric 3D Side-Profile Assembly & Location Module (Reveals in Step 04) -->
+          <div id="side-profile-pivot" class="side-profile-pivot">
+            <div class="side-rail-wing side-rail-left" aria-hidden="true">
+              <div class="side-hinge-barrel"></div>
+              <div class="side-ribbed-grip"></div>
+            </div>
+
+            <div class="edge-location-module">
+              <div class="edge-header-row">
+                <button type="button" id="edge-back-btn" class="edge-back-btn" title="Back to Experience Level">
+                  <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m6-6l-6 6 6 6"/>
+                  </svg>
+                </button>
+                <span class="chassis-engraving">LOC-MOD // 04</span>
+              </div>
+
+              <div class="edge-mini-lcd">
+                <div class="edge-mini-lcd-inner">
+                  Do they need<br/>to be US-based?
+                </div>
+              </div>
+
+              <div class="edge-btn-row">
+                <button type="button" id="loc-no-btn" class="edge-toggle-btn">NO</button>
+                <button type="button" id="loc-yes-btn" class="edge-toggle-btn selected">YES</button>
+                <button type="button" id="loc-confirm-btn" class="hw-btn hw-btn-purple edge-confirm-3d w-full h-[42px]">
+                  CONFIRM
+                </button>
+              </div>
+            </div>
+
+            <div class="side-rail-wing side-rail-right" aria-hidden="true">
+              <div class="side-ribbed-grip"></div>
+              <div class="side-hinge-barrel"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- ================= SLIDE-UP DOCKED RESULTS SCREEN UNIT (STEP 05) ================= -->
+  <section id="results-dock-unit" class="results-dock-unit" aria-label="Calculated Project Savings and Breakdown">
+    <div class="flex items-center justify-between px-2 mb-2.5">
+      <span class="font-bold text-sm tracking-tight text-white/90">brability</span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+        <path fill-rule="evenodd" clip-rule="evenodd" d="M5 3.5H13.2C16.4 3.5 18.6 5.2 18.6 7.9C18.6 9.8 17.5 11.1 15.8 11.7C17.9 12.2 19.3 13.8 19.3 16.1C19.3 19.1 16.9 20.8 13.4 20.8H5V3.5ZM8.8 10.4H12.7C14.1 10.4 14.9 9.7 14.9 8.5C14.9 7.3 14.1 6.6 12.7 6.6H8.8V10.4ZM8.8 17.7H13.1C14.6 17.7 15.5 16.9 15.5 15.6C15.5 14.3 14.6 13.6 13.1 13.6H8.8V17.7Z" fill="#C4B5FF"/>
+      </svg>
+    </div>
+
+    <div class="results-lcd-bezel">
+      <div class="results-lcd-glass">
+        <!-- Tab 1: Savings & Time Saved -->
+        <div id="results-view-estimate">
+          <div class="font-mono-hw text-[11px] font-bold tracking-[0.12em] uppercase text-center text-[#14141A]/80 mb-3">
+            YOUR RESULTS ARE IN
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 py-2.5 px-3 rounded-lg bg-[#14141A]/[0.05] border border-[#14141A]/15 mb-3 text-center">
+            <div>
+              <div class="font-mono-hw text-[9px] font-bold tracking-wider uppercase text-[#14141A]/60">
+                MONEY SAVED
+              </div>
+              <div id="res-money-saved" class="font-mono-hw text-2xl sm:text-[26px] font-bold tracking-tight text-[#14141A] mt-0.5">
+                +$8,844
+              </div>
+            </div>
+            <div class="border-l border-[#14141A]/15">
+              <div class="font-mono-hw text-[9px] font-bold tracking-wider uppercase text-[#14141A]/60">
+                TIME SAVED
+              </div>
+              <div id="res-time-saved" class="font-mono-hw text-2xl sm:text-[26px] font-bold tracking-tight text-[#14141A] mt-0.5">
+                +30 DAYS
+              </div>
+            </div>
+          </div>
+
+          <div class="text-center mb-3.5 px-1">
+            <div class="font-mono-hw text-[10px] font-bold tracking-[0.06em] uppercase text-[#14141A] mb-1">
+              GET A CURATED LIST OF FREELANCERS FOR YOUR PROJECT
+            </div>
+            <p id="res-summary-copy" class="font-mono-hw text-[10px] leading-relaxed text-[#14141A]/75">
+              By hiring Senior Campaign Management freelancers on Brability, you can do more with less.
+            </p>
+          </div>
+
+          <form id="results-email-form" class="flex items-center gap-2">
+            <input
+              type="email"
+              id="results-email-input"
+              required
+              placeholder="Enter email"
+              class="flex-1 min-w-0 bg-[#14141A] text-white placeholder-white/50 font-mono-hw text-xs px-4 py-2.5 rounded-full outline-none focus:ring-2 focus:ring-[#7C5CFF]"
+            />
+            <button type="submit" id="results-submit-btn" class="bg-[#7C5CFF] hover:bg-[#6C49F5] text-white font-semibold text-xs px-4 py-2.5 rounded-full shadow-md transition whitespace-nowrap">
+              Start hiring
+            </button>
+          </form>
+        </div>
+
+        <!-- Tab 2: Detailed Rate & Timeline Breakdown -->
+        <div id="results-view-breakdown" class="hidden">
+          <div class="font-mono-hw text-[11px] font-bold tracking-[0.12em] uppercase text-center text-[#14141A]/80 mb-2.5">
+            PROJECT RATE & FEE BREAKDOWN
+          </div>
+
+          <div class="space-y-2 font-mono-hw text-[11px] bg-[#14141A]/[0.05] border border-[#14141A]/15 rounded-lg p-3 mb-2.5">
+            <div class="flex justify-between">
+              <span class="text-[#14141A]/65">ROLE:</span>
+              <span id="bd-role" class="font-bold text-right">Senior Campaign Management</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-[#14141A]/65">LOCATION:</span>
+              <span id="bd-location" class="font-bold">US-Based Talent</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-[#14141A]/65">EST. PROJECT RATE:</span>
+              <span id="bd-project-rate" class="font-bold">$6,800 – $9,400</span>
+            </div>
+            <div class="flex justify-between">
+              <span class="text-[#14141A]/65">IMPLIED HOURLY:</span>
+              <span id="bd-hourly-rate" class="font-bold">$95 – $125/hr</span>
+            </div>
+            <div class="flex justify-between pt-1.5 border-t border-[#14141A]/15">
+              <span class="text-[#14141A]/65">BRABILITY COMMISSION:</span>
+              <span class="font-bold text-[#3B2599]">0% ($0 Platform Fee)</span>
+            </div>
+          </div>
+
+          <div class="font-mono-hw text-[9.5px] text-center text-[#14141A]/70">
+            Suggested Escrow Milestones: 50% Kickoff • 50% Final Delivery
+          </div>
+        </div>
+
+        <!-- Bottom LCD Tabs -->
+        <div class="results-tab-strip">
+          <button type="button" id="tab-estimate-btn" class="results-tab-btn active">
+            PROJECT ESTIMATE
+          </button>
+          <button type="button" id="tab-breakdown-btn" class="results-tab-btn">
+            PROJECT BREAKDOWN
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Embossed RESET Button -->
+    <div class="flex justify-center mt-4">
+      <button type="button" id="results-reset-btn" class="hw-btn hw-btn-white w-28 h-8 text-[11px]">
+        RESET
+      </button>
+    </div>
+  </section>
+
+  <!-- ================= SPREADSHEET BENCHMARKS VIEW ================= -->
+  <section id="spreadsheet-overlay" class="spreadsheet-overlay" aria-label="2026 Market Rate Benchmarks Spreadsheet">
+    <div class="w-full max-w-4xl max-h-full flex flex-col rounded-3xl bg-[#16141E]/95 border border-white/15 shadow-2xl overflow-hidden">
+      <div class="flex flex-wrap items-center justify-between gap-3 p-5 border-b border-white/10">
+        <div>
+          <span class="font-mono-hw text-[10px] font-semibold tracking-[0.14em] uppercase text-purple-300">
+            2026 MARKET BENCHMARKS // 0% COMMISSION
+          </span>
+          <h2 class="font-editorial text-3xl sm:text-4xl text-white mt-0.5">
+            Project Rate Spreadsheet
+          </h2>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <input
+            type="text"
+            id="sheet-search-input"
+            placeholder="Filter skills..."
+            class="bg-white/5 border border-white/15 rounded-full px-4 py-2 text-xs text-white placeholder-white/40 outline-none focus:border-purple-400"
+          />
+          <button type="button" id="close-sheet-btn" class="bg-white text-[#121117] font-semibold text-xs px-4 py-2 rounded-full hover:bg-white/90 transition">
+            Back to 3D Device
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-auto flex-1">
+        <table class="w-full text-left border-collapse">
+          <thead class="sticky top-0 bg-[#1D1A27] font-mono-hw text-[10px] uppercase tracking-wider text-white/55 border-b border-white/10">
+            <tr>
+              <th class="py-3 px-5">Project Type</th>
+              <th class="py-3 px-4">Primary Skill</th>
+              <th class="py-3 px-4">Typical Project Rate</th>
+              <th class="py-3 px-4">Avg. Savings vs Agency</th>
+              <th class="py-3 px-5 text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody id="spreadsheet-tbody" class="divide-y divide-white/10 text-xs sm:text-sm"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Toast Notification -->
+  <div id="toast-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[#241E38] border border-purple-400/50 text-xs font-mono-hw text-purple-100 shadow-xl opacity-0 pointer-events-none transition-opacity duration-200">
+    Copied to clipboard
+  </div>
+
+  <script>
+    // ================= DATA CATALOG & RATE MODEL =================
+    const PROJECT_DATA = {
+      Design: {
+        baseRate: 6200,
+        skills: [
+          'Brand Identity & Logo',
+          'Product & UI/UX Design',
+          'Design Systems',
+          'Webflow / Framer Website',
+          '3D & Motion Graphics',
+          'Packaging & Print'
+        ]
+      },
+      Engineering: {
+        baseRate: 8400,
+        skills: [
+          'Full-Stack Web App',
+          'Frontend React / Next.js',
+          'Mobile App (iOS/Android)',
+          'AI Integration & Agents',
+          'Backend API Architecture',
+          'Shopify / E-Commerce'
+        ]
+      },
+      Marketing: {
+        baseRate: 5800,
+        skills: [
+          'Blog Articles',
+          'Campaign Management',
+          'Content Translation',
+          'Copy Editing',
+          'Copywriting',
+          'SEO & Growth Strategy'
+        ]
+      },
+      Other: {
+        baseRate: 5200,
+        skills: [
+          'Operations & Notion Ops',
+          'Executive Virtual Support',
+          'Financial Modeling',
+          'Legal & Contract Review',
+          'Product Management',
+          'Customer Success Systems'
+        ]
+      },
+      'Social Media': {
+        baseRate: 4400,
+        skills: [
+          'Short-Form Video (Reels/TikTok)',
+          'Creator Partnerships',
+          'Community Management',
+          'Paid Social Creative',
+          'LinkedIn Ghostwriting',
+          'Social Launch Strategy'
+        ]
+      }
+    };
+
+    const PROJECT_TYPES = Object.keys(PROJECT_DATA);
+    const SENIORITY_LEVELS = [
+      { label: 'LEAD', title: 'Lead', mult: 1.48, daysBonus: 36 },
+      { label: 'SENIOR', title: 'Senior', mult: 1.25, daysBonus: 30 },
+      { label: 'MID LEVEL', title: 'Mid-Level', mult: 1.0, daysBonus: 22 },
+      { label: 'ENTRY LEVEL', title: 'Entry-Level', mult: 0.78, daysBonus: 16 }
+    ];
+
+    // ================= APPLICATION STATE =================
+    const state = {
+      step: 0, // 0 = Hero, 1 = Project type, 2 = Primary skill, 3 = Experience level, 4 = Preferred location, 5 = Results
+      projectTypeIndex: 2,
+      skillIndex: 1,
+      seniorityIndex: 1,
+      usBased: true,
+      powerOn: true,
+      soundEnabled: true,
+      isTransitioning: false,
+      isDialDragging: false,
+      spreadsheetOpen: false,
+      sheetSearch: '',
+      dialAngle: 0
+    };
+
+    // ================= WEB AUDIO TACTILE SOUND & AMBIENT SYNTH ENGINE =================
+    let audioCtx = null;
+    let bgmMasterGain = null;
+    let bgmStarted = false;
+    let bgmLoopTimer = null;
+    let bgmStep = 0;
+
+    function ensureAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return null;
+        audioCtx = new AudioContextClass();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      return audioCtx;
+    }
+
+    function playAmbientChordAndPluck(ctx, stepIdx) {
+      if (!bgmMasterGain || !state.soundEnabled) return;
+      const now = ctx.currentTime;
+
+      // Warm tactile hardware ambient progression (Fmaj9 -> Em7 -> Dm9 -> Cmaj9)
+      const chords = [
+        [174.61, 220.00, 261.63, 329.63, 392.00],
+        [164.81, 196.00, 246.94, 293.66, 392.00],
+        [146.83, 174.61, 220.00, 261.63, 329.63],
+        [130.81, 196.00, 246.94, 293.66, 329.63]
+      ];
+      const chord = chords[stepIdx % chords.length];
+
+      chord.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const filter = ctx.createBiquadFilter();
+        const voiceGain = ctx.createGain();
+
+        osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+        osc.frequency.setValueAtTime(freq, now);
+        osc.detune.setValueAtTime((i - 2) * 3.5, now);
+
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(520, now);
+        filter.Q.setValueAtTime(0.8, now);
+
+        const peak = i === 0 ? 0.055 : 0.032;
+        voiceGain.gain.setValueAtTime(0.0001, now);
+        voiceGain.gain.linearRampToValueAtTime(peak, now + 0.85);
+        voiceGain.gain.exponentialRampToValueAtTime(0.0008, now + 3.7);
+
+        osc.connect(filter);
+        filter.connect(voiceGain);
+        voiceGain.connect(bgmMasterGain);
+
+        osc.start(now);
+        osc.stop(now + 3.8);
+      });
+
+      const melodyOffsets = [0, 0.9, 1.8, 2.7];
+      const scaleNotes = [523.25, 659.25, 587.33, 783.99, 659.25, 493.88, 523.25, 392.00];
+      melodyOffsets.forEach((offset, idx) => {
+        const noteFreq = scaleNotes[(stepIdx * 2 + idx) % scaleNotes.length];
+        const bellOsc = ctx.createOscillator();
+        const bellGain = ctx.createGain();
+
+        bellOsc.type = 'sine';
+        bellOsc.frequency.setValueAtTime(noteFreq, now + offset);
+
+        bellGain.gain.setValueAtTime(0.0001, now + offset);
+        bellGain.gain.linearRampToValueAtTime(0.022, now + offset + 0.04);
+        bellGain.gain.exponentialRampToValueAtTime(0.0001, now + offset + 1.45);
+
+        bellOsc.connect(bellGain);
+        bellGain.connect(bgmMasterGain);
+
+        bellOsc.start(now + offset);
+        bellOsc.stop(now + offset + 1.5);
+      });
+    }
+
+    function startAmbientMusic() {
+      if (!state.soundEnabled) return;
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+
+      if (!bgmMasterGain) {
+        bgmMasterGain = ctx.createGain();
+        bgmMasterGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+        bgmMasterGain.connect(ctx.destination);
+      }
+
+      bgmMasterGain.gain.cancelScheduledValues(ctx.currentTime);
+      bgmMasterGain.gain.setValueAtTime(Math.max(0.0001, bgmMasterGain.gain.value), ctx.currentTime);
+      bgmMasterGain.gain.linearRampToValueAtTime(0.55, ctx.currentTime + 1.8);
+
+      if (!bgmStarted) {
+        bgmStarted = true;
+        playAmbientChordAndPluck(ctx, bgmStep++);
+        bgmLoopTimer = setInterval(() => {
+          if (state.soundEnabled && audioCtx && audioCtx.state === 'running') {
+            playAmbientChordAndPluck(audioCtx, bgmStep++);
+          }
+        }, 3600);
+      }
+    }
+
+    function setAmbientMute(muted) {
+      if (!audioCtx || !bgmMasterGain) return;
+      const now = audioCtx.currentTime;
+      bgmMasterGain.gain.cancelScheduledValues(now);
+      bgmMasterGain.gain.setValueAtTime(Math.max(0.0001, bgmMasterGain.gain.value), now);
+      if (muted) {
+        bgmMasterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+      } else {
+        startAmbientMusic();
+      }
+    }
+
+    function playSound(type) {
+      if (!state.soundEnabled) return;
+      try {
+        const ctx = ensureAudioContext();
+        if (!ctx) return;
+        if (!bgmStarted) {
+          startAmbientMusic();
+        }
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        if (type === 'tick') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(620, now);
+          osc.frequency.exponentialRampToValueAtTime(180, now + 0.025);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+          osc.start(now);
+          osc.stop(now + 0.028);
+        } else if (type === 'press') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(320, now);
+          osc.frequency.exponentialRampToValueAtTime(110, now + 0.07);
+          gain.gain.setValueAtTime(0.11, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
+          osc.start(now);
+          osc.stop(now + 0.075);
+        } else if (type === 'servo') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(150, now);
+          osc.frequency.linearRampToValueAtTime(240, now + 0.28);
+          gain.gain.setValueAtTime(0.045, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+          osc.start(now);
+          osc.stop(now + 0.31);
+        } else if (type === 'dock') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.setValueAtTime(660, now + 0.08);
+          gain.gain.setValueAtTime(0.09, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        }
+      } catch (err) {
+        // Ignore audio restrictions if not yet interacted
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast-banner');
+      toast.textContent = msg;
+      toast.style.opacity = '1';
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => {
+        toast.style.opacity = '0';
+      }, 2200);
+    }
+
+    // ================= LCD RENDERING =================
+    function renderLcd() {
+      const heroView = document.getElementById('lcd-hero-view');
+      const menuView = document.getElementById('lcd-menu-view');
+      const qEl = document.getElementById('lcd-question-text');
+      const listEl = document.getElementById('lcd-options-list');
+      const thumbEl = document.getElementById('lcd-scrollbar-thumb');
+
+      if (state.step === 0) {
+        heroView.classList.remove('hidden');
+        menuView.classList.add('hidden');
+        return;
+      }
+
+      heroView.classList.add('hidden');
+      menuView.classList.remove('hidden');
+      menuView.classList.add('flex');
+
+      const currentType = PROJECT_TYPES[state.projectTypeIndex];
+      const items = state.step === 1 ? PROJECT_TYPES : PROJECT_DATA[currentType].skills;
+      const activeIdx = state.step === 1 ? state.projectTypeIndex : state.skillIndex;
+
+      qEl.textContent = state.step === 1
+        ? 'What type of project do you need help with?'
+        : 'Which primary skill are you looking for?';
+
+      const maxVisible = 5;
+      let startIdx = 0;
+      if (items.length > maxVisible) {
+        startIdx = Math.max(0, Math.min(activeIdx - 2, items.length - maxVisible));
+      }
+      const visibleItems = items.slice(startIdx, startIdx + maxVisible);
+
+      listEl.innerHTML = '';
+      visibleItems.forEach((label, offset) => {
+        const realIdx = startIdx + offset;
+        const row = document.createElement('div');
+        row.className = 'lcd-menu-row' + (realIdx === activeIdx ? ' active' : '');
+        row.textContent = label;
+        row.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (state.step === 1) {
+            state.projectTypeIndex = realIdx;
+            state.skillIndex = 0;
+          } else if (state.step === 2) {
+            state.skillIndex = realIdx;
+          }
+          playSound('tick');
+          renderLcd();
+        });
+        listEl.appendChild(row);
+      });
+
+      const pct = items.length <= 1 ? 0 : (activeIdx / (items.length - 1)) * 72;
+      thumbEl.style.top = `${pct}%`;
+    }
+
+    // ================= HUD & STEP TRANSITIONS =================
+    function updateHud() {
+      const scrollCue = document.getElementById('hero-scroll-cue');
+      const stepBadge = document.getElementById('step-pill-badge');
+      const stepText = document.getElementById('step-pill-text');
+      const headline = document.getElementById('editorial-headline');
+      const heroCopy = document.getElementById('hero-right-copy');
+
+      if (state.step === 0) {
+        scrollCue.classList.remove('hidden');
+        document.getElementById('scroll-cue-label').textContent = 'SCROLL TO DISCOVER';
+        stepBadge.classList.add('hidden');
+        stepBadge.classList.remove('flex');
+        headline.innerHTML = 'Smarter hiring,<br/>calculated.';
+        heroCopy.classList.remove('md:hidden');
+      } else if (state.step >= 1 && state.step <= 4) {
+        scrollCue.classList.add('hidden');
+        stepBadge.classList.remove('hidden');
+        stepBadge.classList.add('flex');
+        heroCopy.classList.add('md:hidden');
+
+        const titles = {
+          1: ['STEP 01 — 04', 'Project type'],
+          2: ['STEP 02 — 04', 'Primary skill'],
+          3: ['STEP 03 — 04', 'Experience level'],
+          4: ['STEP 04 — 04', 'Preferred location']
+        };
+        stepText.textContent = titles[state.step][0];
+        headline.textContent = titles[state.step][1];
+      } else if (state.step === 5) {
+        scrollCue.classList.remove('hidden');
+        document.getElementById('scroll-cue-label').textContent = 'SCROLL FOR MORE';
+        stepBadge.classList.add('hidden');
+        stepBadge.classList.remove('flex');
+        headline.textContent = '';
+        heroCopy.classList.add('md:hidden');
+      }
+    }
+
+    let spinTimer1 = null;
+    let spinTimer2 = null;
+    let dockTimers = [];
+
+    function clearAllTimers() {
+      clearTimeout(spinTimer1);
+      clearTimeout(spinTimer2);
+      dockTimers.forEach((id) => clearTimeout(id));
+      dockTimers = [];
+    }
+
+    function resetBottomLedStrip() {
+      const strip = document.getElementById('bottom-led-strip');
+      if (!strip) return;
+      strip.classList.remove('full-beam');
+      strip.querySelectorAll('.bottom-led-dot').forEach((dot) => dot.classList.remove('lit'));
+    }
+
+    function runBottomDockSequence() {
+      const strip = document.getElementById('bottom-led-strip');
+      const dots = strip ? Array.from(strip.querySelectorAll('.bottom-led-dot')) : [];
+      resetBottomLedStrip();
+
+      const startDelay = 650;
+      const dotInterval = 165;
+
+      dots.forEach((dot, idx) => {
+        const t = setTimeout(() => {
+          dot.classList.add('lit');
+          playSound('tick');
+        }, startDelay + idx * dotInterval);
+        dockTimers.push(t);
+      });
+
+      const beamTime = startDelay + dots.length * dotInterval + 320;
+      const beamTimer = setTimeout(() => {
+        if (strip) strip.classList.add('full-beam');
+        playSound('dock');
+      }, beamTime);
+      dockTimers.push(beamTimer);
+
+      const dockPanelTimer = setTimeout(() => {
+        computeAndRenderResults();
+        document.getElementById('results-dock-unit').classList.add('docked');
+        state.isTransitioning = false;
+      }, beamTime + 650);
+      dockTimers.push(dockPanelTimer);
+    }
+
+    function goToStep(targetStep, withSpin = false) {
+      clearAllTimers();
+      state.isTransitioning = true;
+
+      const rig = document.getElementById('calculator-rig');
+      const rightWing = document.getElementById('right-wing');
+      const sidePivot = document.getElementById('side-profile-pivot');
+      const resultsUnit = document.getElementById('results-dock-unit');
+
+      // Clear any inline parallax transform before applying target pose class
+      rig.style.transform = '';
+
+      if (targetStep !== 5) {
+        resultsUnit.classList.remove('docked');
+        resetBottomLedStrip();
+      }
+
+      rig.classList.remove(
+        'pose-hero',
+        'pose-front',
+        'pose-spin-reset',
+        'pose-step3',
+        'pose-orbit-mid',
+        'pose-step4',
+        'pose-bottom-dock'
+      );
+
+      if (targetStep === 0) {
+        state.step = 0;
+        rightWing.classList.remove('unfolded', 'is-active-wing', 'step4-aligned');
+        sidePivot.classList.remove('is-active-edge');
+        rig.classList.add('pose-hero');
+        renderLcd();
+        updateHud();
+        spinTimer1 = setTimeout(() => {
+          state.isTransitioning = false;
+        }, 700);
+        return;
+      }
+
+      if (targetStep === 1 || targetStep === 2) {
+        rightWing.classList.remove('unfolded', 'is-active-wing', 'step4-aligned');
+        sidePivot.classList.remove('is-active-edge');
+
+        if (withSpin) {
+          playSound('servo');
+          rig.classList.add('pose-spin-reset');
+          spinTimer1 = setTimeout(() => {
+            state.step = targetStep;
+            renderLcd();
+            updateHud();
+            rig.classList.remove('pose-spin-reset');
+            rig.classList.add('pose-front');
+          }, 360);
+          spinTimer2 = setTimeout(() => {
+            state.isTransitioning = false;
+          }, 950);
+        } else {
+          state.step = targetStep;
+          rig.classList.add('pose-front');
+          renderLcd();
+          updateHud();
+          spinTimer1 = setTimeout(() => {
+            state.isTransitioning = false;
+          }, 650);
+        }
+        return;
+      }
+
+      if (targetStep === 3) {
+        const comingFromStep4 = state.step === 4;
+        state.step = 3;
+        playSound('servo');
+        sidePivot.classList.remove('is-active-edge');
+        rightWing.classList.add('unfolded', 'is-active-wing');
+        renderLcd();
+        updateHud();
+
+        if (comingFromStep4) {
+          rig.classList.add('pose-orbit-mid');
+          spinTimer1 = setTimeout(() => {
+            rightWing.classList.remove('step4-aligned');
+            rig.classList.remove('pose-orbit-mid');
+            rig.classList.add('pose-step3');
+          }, 420);
+          spinTimer2 = setTimeout(() => {
+            state.isTransitioning = false;
+          }, 1250);
+        } else {
+          rightWing.classList.remove('step4-aligned');
+          rig.classList.add('pose-step3');
+          spinTimer1 = setTimeout(() => {
+            state.isTransitioning = false;
+          }, 850);
+        }
+        return;
+      }
+
+      if (targetStep === 4) {
+        state.step = 4;
+        playSound('servo');
+        rightWing.classList.add('unfolded', 'step4-aligned');
+        rightWing.classList.remove('is-active-wing');
+        updateHud();
+
+        rig.classList.add('pose-orbit-mid');
+        spinTimer1 = setTimeout(() => {
+          rig.classList.remove('pose-orbit-mid');
+          rig.classList.add('pose-step4');
+          sidePivot.classList.add('is-active-edge');
+        }, 420);
+        spinTimer2 = setTimeout(() => {
+          state.isTransitioning = false;
+        }, 1320);
+        return;
+      }
+
+      if (targetStep === 5) {
+        state.step = 5;
+        playSound('servo');
+        rightWing.classList.remove('unfolded', 'is-active-wing', 'step4-aligned');
+        sidePivot.classList.remove('is-active-edge');
+        rig.classList.add('pose-bottom-dock');
+        updateHud();
+        runBottomDockSequence();
+      }
+    }
+
+    function handleFrontAccept() {
+      if (!state.powerOn) {
+        togglePower();
+        return;
+      }
+      playSound('press');
+      if (state.step === 0) {
+        goToStep(1, false);
+      } else if (state.step === 1) {
+        goToStep(2, true);
+      } else if (state.step === 2) {
+        goToStep(3, false);
+      } else if (state.step === 3) {
+        goToStep(4, false);
+      }
+    }
+
+    // ================= SENIORITY SLIDER CONTROLS =================
+    const SENIORITY_STOPS = [14, 38, 62, 86];
+
+    function selectSeniority(idx) {
+      const clamped = Math.max(0, Math.min(3, idx));
+      if (state.seniorityIndex !== clamped) {
+        playSound('tick');
+      }
+      state.seniorityIndex = clamped;
+      const thumb = document.getElementById('seniority-thumb');
+      if (thumb) {
+        thumb.style.top = `${SENIORITY_STOPS[clamped]}%`;
+      }
+      document.querySelectorAll('#seniority-detents .detent-row').forEach((row, i) => {
+        row.classList.toggle('active', i === clamped);
+      });
+    }
+    window.selectSeniority = selectSeniority;
+
+    function initSenioritySlider() {
+      const track = document.getElementById('seniority-track');
+      if (!track) return;
+      let dragging = false;
+
+      const updateFromClientY = (clientY) => {
+        const rect = track.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+        const nearestIdx = Math.round(ratio * 3);
+        selectSeniority(nearestIdx);
+      };
+
+      track.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        dragging = true;
+        track.setPointerCapture(e.pointerId);
+        updateFromClientY(e.clientY);
+      });
+
+      track.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        updateFromClientY(e.clientY);
+      });
+
+      const stopDrag = () => {
+        dragging = false;
+      };
+      track.addEventListener('pointerup', stopDrag);
+      track.addEventListener('pointercancel', stopDrag);
+    }
+
+    // ================= ROTARY CLICK-WHEEL INTERACTION =================
+    function stepActiveMenu(delta) {
+      if (!state.powerOn) return;
+      if (state.step === 0) {
+        goToStep(1, false);
+        return;
+      }
+      if (state.step === 1) {
+        const len = PROJECT_TYPES.length;
+        state.projectTypeIndex = (state.projectTypeIndex + delta + len) % len;
+        state.skillIndex = 0;
+        playSound('tick');
+        renderLcd();
+      } else if (state.step === 2) {
+        const currentType = PROJECT_TYPES[state.projectTypeIndex];
+        const skills = PROJECT_DATA[currentType].skills;
+        const len = skills.length;
+        state.skillIndex = (state.skillIndex + delta + len) % len;
+        playSound('tick');
+        renderLcd();
+      }
+    }
+
+    function initRotaryDial() {
+      const dial = document.getElementById('rotary-dial');
+      const disc = document.getElementById('rotary-disc');
+      if (!dial || !disc) return;
+
+      let isDragging = false;
+      let lastAngle = 0;
+      let lastX = 0;
+      let lastY = 0;
+      let centerX = 0;
+      let centerY = 0;
+      let accumDelta = 0;
+      let movedDuringDrag = false;
+
+      const updateDialCenter = () => {
+        const rect = dial.getBoundingClientRect();
+        centerX = rect.left + rect.width / 2;
+        centerY = rect.top + rect.height / 2;
+      };
+
+      const getPointerAngle = (clientX, clientY) => {
+        return Math.atan2(clientY - centerY, clientX - centerX) * (180 / Math.PI);
+      };
+
+      const onPointerMove = (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - lastX;
+        const dy = e.clientY - lastY;
+        const distFromCenter = Math.hypot(e.clientX - centerX, e.clientY - centerY);
+
+        let diff = 0;
+        if (distFromCenter < 10) {
+          // Smooth linear fallback if dragging right across the center pivot
+          diff = (dx + dy) * 1.6;
+        } else {
+          const currentAngle = getPointerAngle(e.clientX, e.clientY);
+          diff = currentAngle - lastAngle;
+          if (diff > 180) diff -= 360;
+          if (diff < -180) diff += 360;
+        }
+
+        lastX = e.clientX;
+        lastY = e.clientY;
+        lastAngle = getPointerAngle(e.clientX, e.clientY);
+
+        state.dialAngle += diff;
+        disc.style.transform = `rotate(${state.dialAngle}deg)`;
+        accumDelta += diff;
+
+        if (Math.abs(accumDelta) >= 16) {
+          const steps = Math.trunc(accumDelta / 16);
+          accumDelta -= steps * 16;
+          movedDuringDrag = true;
+          stepActiveMenu(steps > 0 ? 1 : -1);
+        }
+      };
+
+      const endDialDrag = () => {
+        if (!isDragging) return;
+        isDragging = false;
+        state.isDialDragging = false;
+        window.removeEventListener('pointermove', onPointerMove);
+        window.removeEventListener('pointerup', endDialDrag);
+        window.removeEventListener('pointercancel', endDialDrag);
+        disc.style.transition = 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)';
+        dial.classList.remove('is-spinning');
+        if (!movedDuringDrag) {
+          state.dialAngle += 32;
+          disc.style.transform = `rotate(${state.dialAngle}deg)`;
+          stepActiveMenu(1);
+        }
+      };
+
+      dial.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        updateDialCenter();
+        isDragging = true;
+        state.isDialDragging = true;
+        movedDuringDrag = false;
+        accumDelta = 0;
+        lastX = e.clientX;
+        lastY = e.clientY;
+        lastAngle = getPointerAngle(e.clientX, e.clientY);
+        disc.style.transition = 'none';
+        dial.classList.add('is-spinning');
+        try {
+          dial.setPointerCapture(e.pointerId);
+        } catch (_) {
+          // Fallback handled by window listeners
+        }
+        window.addEventListener('pointermove', onPointerMove);
+        window.addEventListener('pointerup', endDialDrag);
+        window.addEventListener('pointercancel', endDialDrag);
+      });
+
+      let wheelDialAccum = 0;
+      dial.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        wheelDialAccum += e.deltaY;
+        if (Math.abs(wheelDialAccum) >= 26) {
+          const dir = wheelDialAccum > 0 ? 1 : -1;
+          wheelDialAccum = 0;
+          state.dialAngle += dir * 30;
+          disc.style.transform = `rotate(${state.dialAngle}deg)`;
+          stepActiveMenu(dir);
+        }
+      }, { passive: false });
+    }
+
+    // ================= RESULTS ENGINE & SPREADSHEET =================
+    function calculateMetrics(typeIndex, skillIndex, seniorityIndex, usBased) {
+      const typeName = PROJECT_TYPES[typeIndex];
+      const typeObj = PROJECT_DATA[typeName];
+      const skillName = typeObj.skills[skillIndex] || typeObj.skills[0];
+      const seniority = SENIORITY_LEVELS[seniorityIndex];
+
+      const skillFactor = 1 + (skillIndex - 1) * 0.045;
+      const locFactor = usBased ? 1.2199 : 0.94;
+      const rawSavings = typeObj.baseRate * seniority.mult * skillFactor * locFactor;
+      const moneySaved = Math.round(rawSavings);
+      const timeSaved = seniority.daysBonus + (usBased ? 0 : 4);
+
+      const estLow = Math.round((moneySaved * 0.77) / 100) * 100;
+      const estHigh = Math.round((moneySaved * 1.06) / 100) * 100;
+      const hrLow = Math.round((estLow / 72) / 5) * 5;
+      const hrHigh = Math.round((estHigh / 75) / 5) * 5;
+
+      return {
+        typeName,
+        skillName,
+        seniority,
+        moneySaved,
+        timeSaved,
+        estLow,
+        estHigh,
+        hrLow,
+        hrHigh
+      };
+    }
+
+    function computeAndRenderResults() {
+      const m = calculateMetrics(
+        state.projectTypeIndex,
+        state.skillIndex,
+        state.seniorityIndex,
+        state.usBased
+      );
+
+      document.getElementById('res-money-saved').textContent = `+$${m.moneySaved.toLocaleString()}`;
+      document.getElementById('res-time-saved').textContent = `+${m.timeSaved} DAYS`;
+      document.getElementById('res-summary-copy').textContent =
+        `By hiring ${m.seniority.title} ${m.skillName} freelancers on Brability, you can do more with less.`;
+
+      document.getElementById('bd-role').textContent = `${m.seniority.title} ${m.skillName}`;
+      document.getElementById('bd-location').textContent = state.usBased ? 'US-Based Talent' : 'Global Remote Talent';
+      document.getElementById('bd-project-rate').textContent =
+        `$${m.estLow.toLocaleString()} – $${m.estHigh.toLocaleString()}`;
+      document.getElementById('bd-hourly-rate').textContent = `$${m.hrLow} – $${m.hrHigh}/hr`;
+    }
+
+    function renderSpreadsheetTable() {
+      const tbody = document.getElementById('spreadsheet-tbody');
+      if (!tbody) return;
+      const q = state.sheetSearch.trim().toLowerCase();
+      tbody.innerHTML = '';
+
+      PROJECT_TYPES.forEach((typeName, tIdx) => {
+        PROJECT_DATA[typeName].skills.forEach((skillName, sIdx) => {
+          if (q && !typeName.toLowerCase().includes(q) && !skillName.toLowerCase().includes(q)) {
+            return;
+          }
+          const m = calculateMetrics(tIdx, sIdx, 1, true);
+          const tr = document.createElement('tr');
+          tr.className = 'hover:bg-white/[0.04] transition';
+          tr.innerHTML = `
+            <td class="py-3 px-5 font-medium text-white/80">${typeName}</td>
+            <td class="py-3 px-4 font-semibold text-white">${skillName}</td>
+            <td class="py-3 px-4 font-mono-hw text-white/85">$${m.estLow.toLocaleString()} – $${m.estHigh.toLocaleString()}</td>
+            <td class="py-3 px-4 font-mono-hw text-purple-300 font-semibold">+$${m.moneySaved.toLocaleString()}</td>
+            <td class="py-3 px-5 text-right">
+              <button type="button" class="load-skill-btn bg-[#7C5CFF]/25 hover:bg-[#7C5CFF] border border-purple-400/40 text-purple-100 hover:text-white font-mono-hw text-[10px] font-semibold px-3 py-1.5 rounded-full transition">
+                Calculate
+              </button>
+            </td>
+          `;
+          tr.querySelector('.load-skill-btn').addEventListener('click', () => {
+            state.projectTypeIndex = tIdx;
+            state.skillIndex = sIdx;
+            toggleSpreadsheet(false);
+            goToStep(3, false);
+          });
+          tbody.appendChild(tr);
+        });
+      });
+    }
+
+    function toggleSpreadsheet(open) {
+      state.spreadsheetOpen = open;
+      const overlay = document.getElementById('spreadsheet-overlay');
+      const knob = document.getElementById('mode-switch-knob');
+      const calcLabel = document.getElementById('mode-label-calc');
+      const sheetLabel = document.getElementById('mode-label-sheet');
+
+      overlay.classList.toggle('open', open);
+      if (knob) {
+        knob.style.transform = open ? 'translateX(20px)' : 'translateX(0px)';
+      }
+      if (calcLabel && sheetLabel) {
+        calcLabel.className = open ? 'text-white/45 cursor-pointer hover:text-white/80' : 'text-white';
+        sheetLabel.className = open ? 'text-white' : 'text-white/45 cursor-pointer hover:text-white/80';
+      }
+      if (open) {
+        renderSpreadsheetTable();
+      }
+    }
+
+    function togglePower() {
+      state.powerOn = !state.powerOn;
+      playSound('press');
+      document.getElementById('power-switch-well').classList.toggle('is-off', !state.powerOn);
+      document.getElementById('lcd-glass').classList.toggle('screen-off', !state.powerOn);
+      if (!state.powerOn) {
+        showToast('LCD backlight powered off');
+      }
+    }
+
+    function copyTextFallback(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Project Calculator link copied');
+      } catch (e) {
+        showToast('Share ready');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // ================= INITIALIZATION & EVENT LISTENERS =================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderLcd();
+      updateHud();
+      selectSeniority(state.seniorityIndex);
+      initSenioritySlider();
+      initRotaryDial();
+      renderSpreadsheetTable();
+
+      // Top & Hero Navigation
+      document.getElementById('brand-reset-btn').addEventListener('click', () => {
+        playSound('press');
+        toggleSpreadsheet(false);
+        goToStep(0, false);
+      });
+
+      document.getElementById('hero-scroll-cue').addEventListener('click', () => {
+        playSound('press');
+        if (state.step === 0) {
+          goToStep(1, false);
+        } else if (state.step === 5) {
+          toggleSpreadsheet(true);
+        }
+      });
+
+      document.getElementById('share-btn').addEventListener('click', () => {
+        playSound('press');
+        copyTextFallback(window.location.href);
+      });
+
+      document.getElementById('hire-cta-btn').addEventListener('click', () => {
+        playSound('press');
+        if (state.step < 5) {
+          goToStep(5, false);
+        } else {
+          document.getElementById('results-email-input').focus();
+          showToast('Enter your email to get matched on Brability');
+        }
+      });
+
+      // Start ambient soundtrack smoothly on first user gesture
+      const unlockAudioOnFirstGesture = () => {
+        if (state.soundEnabled && !bgmStarted) {
+          startAmbientMusic();
+        }
+        window.removeEventListener('pointerdown', unlockAudioOnFirstGesture);
+        window.removeEventListener('keydown', unlockAudioOnFirstGesture);
+      };
+      window.addEventListener('pointerdown', unlockAudioOnFirstGesture, { passive: true });
+      window.addEventListener('keydown', unlockAudioOnFirstGesture, { passive: true });
+
+      // Audio Mute Toggle (Controls both Ambient Music & Tactile SFX)
+      document.getElementById('audio-toggle-btn').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        document.getElementById('audio-icon-on').classList.toggle('hidden', !state.soundEnabled);
+        document.getElementById('audio-icon-off').classList.toggle('hidden', state.soundEnabled);
+        setAmbientMute(!state.soundEnabled);
+        if (state.soundEnabled) playSound('tick');
+      });
+
+      // Mode Switch (Calculator <-> Spreadsheet)
+      document.getElementById('mode-switch-btn').addEventListener('click', () => {
+        playSound('press');
+        toggleSpreadsheet(!state.spreadsheetOpen);
+      });
+      document.getElementById('mode-label-calc').addEventListener('click', () => {
+        playSound('press');
+        toggleSpreadsheet(false);
+      });
+      document.getElementById('mode-label-sheet').addEventListener('click', () => {
+        playSound('press');
+        toggleSpreadsheet(true);
+      });
+      document.getElementById('mobile-sheet-btn').addEventListener('click', () => {
+        playSound('press');
+        toggleSpreadsheet(true);
+      });
+      document.getElementById('close-sheet-btn').addEventListener('click', () => {
+        playSound('press');
+        toggleSpreadsheet(false);
+      });
+      document.getElementById('sheet-search-input').addEventListener('input', (e) => {
+        state.sheetSearch = e.target.value;
+        renderSpreadsheetTable();
+      });
+
+      // Front Faceplate Controls
+      document.getElementById('power-toggle-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        togglePower();
+      });
+
+      document.getElementById('front-reset-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        playSound('press');
+        goToStep(0, false);
+      });
+
+      document.getElementById('front-accept-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        handleFrontAccept();
+      });
+
+      // Step 03 Wing Controls
+      document.getElementById('wing-back-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        playSound('press');
+        goToStep(2, false);
+      });
+
+      document.getElementById('wing-confirm-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        playSound('press');
+        goToStep(4, false);
+      });
+
+      // Step 04 Side Location Module Controls
+      document.getElementById('edge-back-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        playSound('press');
+        goToStep(3, false);
+      });
+
+      document.getElementById('loc-no-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.usBased = false;
+        playSound('tick');
+        document.getElementById('loc-no-btn').classList.add('selected');
+        document.getElementById('loc-yes-btn').classList.remove('selected');
+      });
+
+      document.getElementById('loc-yes-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        state.usBased = true;
+        playSound('tick');
+        document.getElementById('loc-yes-btn').classList.add('selected');
+        document.getElementById('loc-no-btn').classList.remove('selected');
+      });
+
+      document.getElementById('loc-confirm-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        playSound('press');
+        goToStep(5, false);
+      });
+
+      // Step 05 Results Dock Unit Controls
+      document.getElementById('tab-estimate-btn').addEventListener('click', () => {
+        playSound('tick');
+        document.getElementById('tab-estimate-btn').classList.add('active');
+        document.getElementById('tab-breakdown-btn').classList.remove('active');
+        document.getElementById('results-view-estimate').classList.remove('hidden');
+        document.getElementById('results-view-breakdown').classList.add('hidden');
+      });
+
+      document.getElementById('tab-breakdown-btn').addEventListener('click', () => {
+        playSound('tick');
+        document.getElementById('tab-breakdown-btn').classList.add('active');
+        document.getElementById('tab-estimate-btn').classList.remove('active');
+        document.getElementById('results-view-breakdown').classList.remove('hidden');
+        document.getElementById('results-view-estimate').classList.add('hidden');
+      });
+
+      document.getElementById('results-email-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const emailInput = document.getElementById('results-email-input');
+        const submitBtn = document.getElementById('results-submit-btn');
+        if (!emailInput.value.trim()) return;
+        playSound('dock');
+        submitBtn.textContent = 'Sent ✓';
+        submitBtn.classList.add('bg-emerald-600');
+        showToast(`Curated shortlist sent to ${emailInput.value.trim()}`);
+        setTimeout(() => {
+          submitBtn.textContent = 'Start hiring';
+          submitBtn.classList.remove('bg-emerald-600');
+          emailInput.value = '';
+        }, 3000);
+      });
+
+      document.getElementById('results-reset-btn').addEventListener('click', () => {
+        playSound('press');
+        document.getElementById('tab-estimate-btn').click();
+        goToStep(0, false);
+      });
+
+      // Scroll Wheel Discovery on Hero Stage & Option Scrolling on Steps 1–3
+      let lastWheelNav = 0;
+      let globalWheelAccum = 0;
+      window.addEventListener('wheel', (e) => {
+        if (state.spreadsheetOpen || state.isTransitioning) return;
+        const now = Date.now();
+        if (state.step === 0) {
+          if (now - lastWheelNav < 900) return;
+          if (e.deltaY > 28) {
+            lastWheelNav = now;
+            goToStep(1, false);
+          }
+          return;
+        }
+
+        if (state.step === 1 || state.step === 2 || state.step === 3) {
+          globalWheelAccum += e.deltaY;
+          if (Math.abs(globalWheelAccum) >= 34 && now - lastWheelNav >= 75) {
+            const dir = globalWheelAccum > 0 ? 1 : -1;
+            globalWheelAccum = 0;
+            lastWheelNav = now;
+            if (state.step === 1 || state.step === 2) {
+              const disc = document.getElementById('rotary-disc');
+              if (disc) {
+                state.dialAngle += dir * 30;
+                disc.style.transform = `rotate(${state.dialAngle}deg)`;
+              }
+              stepActiveMenu(dir);
+            } else if (state.step === 3) {
+              selectSeniority(state.seniorityIndex + dir);
+            }
+          }
+        }
+      }, { passive: true });
+
+      // Keyboard Navigation Support
+      window.addEventListener('keydown', (e) => {
+        if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          if (state.step === 1 || state.step === 2) stepActiveMenu(1);
+          else if (state.step === 3) selectSeniority(state.seniorityIndex + 1);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          if (state.step === 1 || state.step === 2) stepActiveMenu(-1);
+          else if (state.step === 3) selectSeniority(state.seniorityIndex - 1);
+        } else if (e.key === 'Enter') {
+          if (state.step >= 0 && state.step <= 3) handleFrontAccept();
+          else if (state.step === 4) goToStep(5, false);
+        }
+      });
+
+      // Subtle Cursor-Driven 3D Parallax
+      const rig = document.getElementById('calculator-rig');
+      window.addEventListener('pointermove', (e) => {
+        if (state.isTransitioning || state.isDialDragging || state.spreadsheetOpen || state.step === 5) return;
+        const nx = (e.clientX / window.innerWidth - 0.5) * 2;
+        const ny = (e.clientY / window.innerHeight - 0.5) * 2;
+        const rx = (-ny * 4.5).toFixed(2);
+        const ry = (nx * 5.5).toFixed(2);
+
+        if (state.step === 0) {
+          rig.style.transform = `translate3d(26px, -26px, 0px) rotateX(${18 + Number(rx)}deg) rotateY(${-24 + Number(ry)}deg) rotateZ(-11deg) scale(0.96)`;
+        } else if (state.step === 1 || state.step === 2) {
+          rig.style.transform = `translate3d(0px, -16px, 44px) rotateX(${8 + Number(rx) * 0.7}deg) rotateY(${-8 + Number(ry) * 0.7}deg) rotateZ(-1.5deg) scale(1.02)`;
+        } else if (state.step === 3) {
+          rig.style.transform = `translate3d(-132px, -10px, 46px) rotateX(${6 + Number(rx) * 0.6}deg) rotateY(${-15 + Number(ry) * 0.6}deg) rotateZ(0.8deg) scale(0.98)`;
+        } else if (state.step === 4) {
+          rig.style.transform = `translate3d(0px, -24px, -310px) rotateX(${-84 + Number(rx) * 0.45}deg) rotateY(${4 + Number(ry) * 0.45}deg) rotateZ(-90deg) scale(1.04)`;
+        }
+      });
+    });
+  </script>
+</body>
+</html>
